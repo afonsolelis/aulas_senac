@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="keywords" content="teste de integração, PostgreSQL, Testcontainers, migrações, DER, 3FN, pg, node:test, GitHub Actions, qualidade de software" />
-    <title>Aula 10 - Testes de integração com banco de dados real</title>
+    <title>Aula 09 - Testes de integração com banco de dados real</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
     <link rel="stylesheet" href="../../css/style.css" />
@@ -22,9 +22,9 @@
         <div class="glass-cover text-center">
           <img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac Logo" height="80" class="mb-3" />
           <h5 class="text-uppercase text-secondary fw-bold">Qualidade de Software · 2027.1</h5>
-          <h1 class="display-5 fw-bold text-dark">Aula 10: Testes de integração com banco de dados real</h1>
+          <h1 class="display-5 fw-bold text-dark">Aula 09: Testes de integração com banco de dados real</h1>
           <p class="fs-4 text-secondary">DER na 3FN, migrações versionadas, repositório com pg e PostgreSQL no teste com Testcontainers</p>
-          <span class="badge bg-danger px-3 py-2 rounded-pill">Semana 14 · 05/04 a 09/04</span>
+          <span class="badge bg-danger px-3 py-2 rounded-pill">Semana 13 · 29/03 a 02/04</span>
           <div class="slide-keywords d-none" aria-hidden="true"><span class="keyword">PostgreSQL</span><span class="keyword">Testcontainers</span><span class="keyword">migrações</span><span class="keyword">3FN</span></div>
         </div>
       </div>
@@ -57,8 +57,8 @@
           <p class="lead text-center text-muted mb-4">As provas orais do Trabalho 1 terminaram. O mesmo repositório <code>organizacao-recursos</code> continua, agora com dados que sobrevivem ao reinício do processo.</p>
           <div class="row g-3 text-start">
             <div class="col-md-4"><div class="card border-0 shadow-sm p-4 h-100"><h3 class="h5 fw-bold"><i class="fas fa-flag-checkered me-2" aria-hidden="true"></i>Trabalho 1</h3><p class="mb-0">Regras de reserva testadas por unidade, cobertura medida e CI na main. Tudo isso fica: os testes antigos passam a morar em <code>test/unidade</code>.</p></div></div>
-            <div class="col-md-4"><div class="card border-0 shadow-sm p-4 h-100"><h3 class="h5 fw-bold"><i class="fas fa-database me-2" aria-hidden="true"></i>Trabalho 2</h3><p class="mb-0">Aberto na semana 11. PostgreSQL com migrações, DER na 3FN e cadastro de alunos e professores com endereço pela ViaCEP. Entrega na semana 17.</p></div></div>
-            <div class="col-md-4"><div class="card border-0 shadow-sm p-4 h-100"><h3 class="h5 fw-bold"><i class="fas fa-route me-2" aria-hidden="true"></i>Três aulas</h3><p class="mb-0">Hoje, banco real no teste. Aula 11, dublês e ViaCEP. Aula 12, BDD e teste de carga. Cada aula cobre uma parte do Trabalho 2.</p></div></div>
+            <div class="col-md-4"><div class="card border-0 shadow-sm p-4 h-100"><h3 class="h5 fw-bold"><i class="fas fa-database me-2" aria-hidden="true"></i>Trabalho 2</h3><p class="mb-0">Aberto na semana 11. PostgreSQL com migrações, DER na 3FN e cadastro de alunos e professores com endereço pela ViaCEP. Entrega na semana 16.</p></div></div>
+            <div class="col-md-4"><div class="card border-0 shadow-sm p-4 h-100"><h3 class="h5 fw-bold"><i class="fas fa-route me-2" aria-hidden="true"></i>Três aulas</h3><p class="mb-0">Hoje, banco real no teste. Aula 10, dublês e ViaCEP. Aula 11, BDD e teste de carga. Cada aula cobre uma parte do Trabalho 2.</p></div></div>
           </div>
           <div class="text-center mt-4"><a href="trabalho-2.html" class="btn btn-danger rounded-pill px-4"><i class="fas fa-file-lines me-2" aria-hidden="true"></i>Abrir o enunciado do Trabalho 2</a></div>
         </div>
@@ -327,7 +327,7 @@
       <!-- 20. Entregável -->
       <div class="slide" id="slide-20">
         <div class="slide-content text-center">
-          <span class="badge bg-success fs-6 mb-3 px-4 py-2 rounded-pill">Entregável da Aula 10</span>
+          <span class="badge bg-success fs-6 mb-3 px-4 py-2 rounded-pill">Entregável da Aula 09</span>
           <p class="fs-4 mb-4"><code>docs/der.md</code>, migrações com <code>scripts/migrar.js</code>, repositório de reservas com queries parametrizadas e <code>test/integracao</code> rodando contra PostgreSQL real, com os dois jobs do CI verdes na main.</p>
           <div class="card border-0 shadow-sm p-4 text-start">
             <h3 class="h4 fw-bold"><i class="fas fa-chalkboard-user me-2" aria-hidden="true"></i>O que confiro na mesa</h3>
@@ -352,8 +352,8 @@
         <div class="progress mx-3" style="width: 100px; height: 6px"><div id="progressBar" class="progress-bar bg-dark" role="progressbar" style="width: 0%"></div></div>
         <span id="slideCounter" class="small text-muted fw-semibold me-2">1 / 21</span><button id="nextBtn" class="ms-2" aria-label="Próximo slide"><i class="fas fa-chevron-right" aria-hidden="true"></i></button><button id="fullscreenBtn" class="ms-2" aria-label="Alternar tela cheia"><i class="fas fa-expand" aria-hidden="true"></i></button>
       </div>
-      <div class="text-center text-muted small d-none d-md-block">Qualidade · Integração com banco real · Semana 14</div>
-      <a href="material/material_aula10-integracao-banco.html" class="btn btn-outline-primary btn-sm rounded-pill"><i class="fas fa-book me-1" aria-hidden="true"></i> Ver material escrito</a><a href="../../index.html"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac" height="30" class="opacity-75" /></a>
+      <div class="text-center text-muted small d-none d-md-block">Qualidade · Integração com banco real · Semana 13</div>
+      <a href="material/material_aula09-integracao-banco.html" class="btn btn-outline-primary btn-sm rounded-pill"><i class="fas fa-book me-1" aria-hidden="true"></i> Ver material escrito</a><a href="../../index.html"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac" height="30" class="opacity-75" /></a>
     </footer>
 
     <script src="../../js/labs.js"></script>
@@ -416,7 +416,7 @@ CREATE UNIQUE INDEX emprestimos_ativo_unico
   ON emprestimos (aluno_id, livro_id)
   WHERE devolvido_em IS NULL;`;
 
-const MIG_CEPS = `-- 004: endereço por CEP, preenchido pela ViaCEP (Aula 11).
+const MIG_CEPS = `-- 004: endereço por CEP, preenchido pela ViaCEP (Aula 10).
 -- alunos.cep não tem FOREIGN KEY para cá de propósito: o aluno pode ser
 -- cadastrado antes de o CEP ser confirmado (endereço pendente).
 CREATE TABLE ceps (
@@ -745,7 +745,7 @@ Labs.flow('#flow-der', {
     { title: 'Chaves estrangeiras', text: 'emprestimos.aluno_id e emprestimos.livro_id apontam para as chaves primárias. ON DELETE RESTRICT impede apagar um aluno que tem histórico.', on: ['emprestimos'], links: [['alunos', 'emprestimos'], ['livros', 'emprestimos']] },
     { title: '1FN e 2FN', text: 'Nenhuma lista dentro de coluna; o título mora em livros e não se repete em cada empréstimo.', on: ['livros', 'emprestimos'], links: [['livros', 'emprestimos', 'green']] },
     { title: '3FN no endereço', text: 'Logradouro, bairro, localidade e uf dependem do CEP, que não é chave de alunos. Eles vão para ceps; alunos guarda só o CEP e o número.', on: ['alunos', 'ceps'], links: [['alunos', 'ceps', 'purple']] },
-    { title: 'Ligação sem FK, por decisão', text: 'O aluno pode ser cadastrado com a ViaCEP fora do ar (Aula 11). O endereço pendente é o CEP que ainda não tem linha em ceps.', on: ['ceps'], bad: [], links: [['alunos', 'ceps', 'amber']] },
+    { title: 'Ligação sem FK, por decisão', text: 'O aluno pode ser cadastrado com a ViaCEP fora do ar (Aula 10). O endereço pendente é o CEP que ainda não tem linha em ceps.', on: ['ceps'], bad: [], links: [['alunos', 'ceps', 'amber']] },
     { title: 'Controle das migrações', text: 'schema_migrations registra cada arquivo aplicado. É a única tabela criada pelo script, e não por migração.', on: ['mig'] }
   ]
 });

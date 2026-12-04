@@ -5,7 +5,7 @@
 <link rel="icon" type="image/png" href="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Revisão geral - Material</title>
-<meta name="description" content="Material da Aula 17 de Qualidade de Software 2027.1: revisão dos dez temas do semestre, questões no estilo da prova oral com respostas esperadas e orientações para a recuperação.">
+<meta name="description" content="Material da Aula 15 de Qualidade de Software 2027.1: revisão dos dez temas do semestre, questões no estilo da prova oral com respostas esperadas e orientações para a recuperação.">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 <link rel="stylesheet" href="../../../css/style.css">
@@ -13,13 +13,13 @@
 <body>
 <nav class="navbar navbar-expand-lg navbar-light bg-light sticky-top shadow-sm"><div class="container"><a class="navbar-brand d-flex align-items-center" href="../../../index.html"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac Logo" class="me-2" style="height:40px"><span class="fw-bold text-dark">Hub de Aulas</span></a><div class="collapse navbar-collapse"><ul class="navbar-nav ms-auto"><li class="nav-item"><a class="nav-link" href="../../home_qualidade_2027_1.html">Qualidade 2027.1</a></li></ul></div></div></nav>
 
-<header class="hero-section bg-quality d-flex align-items-center py-3" style="min-height:12vh"><div class="container"><a href="../../home_qualidade_2027_1.html" class="btn btn-sm btn-outline-light rounded-pill mb-2"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar para Qualidade 2027.1</a><div><span class="badge bg-white text-danger mb-1">Aula 17 &middot; Semana 21 &middot; 24/05 a 28/05</span><h1 class="h3 fw-bold text-white mb-0">Revisão geral</h1></div></div></header>
+<header class="hero-section bg-quality d-flex align-items-center py-3" style="min-height:12vh"><div class="container"><a href="../../home_qualidade_2027_1.html" class="btn btn-sm btn-outline-light rounded-pill mb-2"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar para Qualidade 2027.1</a><div><span class="badge bg-white text-danger mb-1">Aula 15 &middot; Semana 19 &middot; 10/05 a 14/05</span><h1 class="h3 fw-bold text-white mb-0">Revisão geral</h1></div></div></header>
 
 <main class="container py-5"><div class="row"><div class="col-lg-9 mx-auto">
 
 <section class="glass-card p-4 p-md-5 mb-4">
 <h2 class="h3 fw-bold">Objetivo da aula</h2>
-<p class="lead text-muted">Retomar os dez temas do semestre antes da prova de recuperação, na semana 22, com uma síntese de cada técnica, um laboratório curto que a relembra no <code>biblioteca-campus</code> e questões abertas no estilo da prova oral.</p>
+<p class="lead text-muted">Retomar os dez temas do semestre antes da prova de recuperação, na semana 20, com uma síntese de cada técnica, um laboratório curto que a relembra no <code>biblioteca-campus</code> e questões abertas no estilo da prova oral.</p>
 <p class="text-muted mb-0">Cada laboratório segue o padrão do semestre: o agente recebe um prompt e faz a tarefa; o aluno lê o rastro do agente e confere o resultado no terminal antes de aceitar. As respostas esperadas das questões estão na seção 13. Tente responder em voz alta antes de abrir cada uma.</p>
 <p class="small text-muted mt-3 mb-0">Os prompts desta página servem para o chat do GitHub Copilot no modo Agent, o agente padrão da disciplina, e também para o opencode (<code>opencode run "..."</code>). Os comandos <code>opencode run</code> que aparecem nos exemplos equivalem a colar o mesmo pedido no chat do Copilot.</p>
 </section>
@@ -34,11 +34,11 @@
 <tr><td>03</td><td>Caixa preta e caixa branca</td><td>testes de valor-limite e de tabela de decisão; complexidade e ramos</td></tr>
 <tr><td>04</td><td>TDD com node:test</td><td>pares de commits <code>test(...)</code> e <code>feat(...)</code></td></tr>
 <tr><td>05</td><td>Cobertura, ESLint e CI</td><td><code>package.json</code>, <code>eslint.config.js</code>, <code>.github/workflows/ci.yml</code></td></tr>
-<tr><td>10</td><td>Integração com banco real e migrações</td><td><code>migrations/</code>, <code>test/integracao/</code></td></tr>
-<tr><td>11</td><td>Dublês e ViaCEP</td><td><code>src/cep.js</code>, <code>test/cep.test.js</code></td></tr>
-<tr><td>12</td><td>BDD e carga</td><td><code>features/</code>, <code>cucumber.js</code>, <code>carga/</code></td></tr>
+<tr><td>09</td><td>Integração com banco real e migrações</td><td><code>migrations/</code>, <code>test/integracao/</code></td></tr>
+<tr><td>09</td><td>Dublês e ViaCEP</td><td><code>src/cep.js</code>, <code>test/cep.test.js</code></td></tr>
+<tr><td>10</td><td>BDD e carga</td><td><code>features/</code>, <code>cucumber.js</code>, <code>carga/</code></td></tr>
 </tbody></table></div>
-<p class="text-muted mt-3 mb-0">Há um fio que liga o começo ao fim: a meta de desempenho escrita no <code>docs/qualidade.md</code> da Aula 01 vira o threshold do k6 na Aula 12. O Trabalho 1 (semana 10) fecha as Aulas 01 a 05; o Trabalho 2 (semana 17) fecha as Aulas 10 a 12, no mesmo repositório.</p>
+<p class="text-muted mt-3 mb-0">Há um fio que liga o começo ao fim: a meta de desempenho escrita no <code>docs/qualidade.md</code> da Aula 01 vira o threshold do k6 na Aula 11. O Trabalho 1 (semana 10) fecha as Aulas 01 a 05; o Trabalho 2 (semana 16) fecha as Aulas 09 a 11, no mesmo repositório.</p>
 </section>
 
 <section class="glass-card p-4 p-md-5 mb-4">
@@ -53,11 +53,11 @@
 <thead class="table-light"><tr><th>Aula</th><th>O que o agente fez nas demonstrações</th><th>Como foi pego</th></tr></thead>
 <tbody>
 <tr><td>01</td><td>Trocou o script de teste por jest, contra o <code>AGENTS.md</code></td><td><code>grep jest package.json</code></td></tr>
-<tr><td>12</td><td>Instalou pacotes de teste em <code>dependencies</code></td><td><code>git diff package.json</code></td></tr>
-<tr><td>12</td><td>Resumiu sem mencionar um passo indefinido</td><td><code>npm run bdd</code> rodado pelo aluno</td></tr>
-<tr><td>12</td><td>Ofereceu mudar a multa esperada para <code>-150</code></td><td>permissão negada; correção no código</td></tr>
-<tr><td>12</td><td>Escreveu <code>p(95)&lt;500</code> com meta de 300 ms</td><td><code>grep</code> no requisito e no script</td></tr>
-<tr><td>17</td><td>Pediu permissão para <code>git push</code> ao conferir o CI</td><td>permissão negada</td></tr>
+<tr><td>10</td><td>Instalou pacotes de teste em <code>dependencies</code></td><td><code>git diff package.json</code></td></tr>
+<tr><td>10</td><td>Resumiu sem mencionar um passo indefinido</td><td><code>npm run bdd</code> rodado pelo aluno</td></tr>
+<tr><td>10</td><td>Ofereceu mudar a multa esperada para <code>-150</code></td><td>permissão negada; correção no código</td></tr>
+<tr><td>10</td><td>Escreveu <code>p(95)&lt;500</code> com meta de 300 ms</td><td><code>grep</code> no requisito e no script</td></tr>
+<tr><td>15</td><td>Pediu permissão para <code>git push</code> ao conferir o CI</td><td>permissão negada</td></tr>
 </tbody></table></div>
 </section>
 
@@ -262,14 +262,14 @@ git branch -d fix/cep-espacos</pre>
 <section class="glass-card p-4 p-md-5 mb-4">
 <h2 class="h3 fw-bold">16. Como será a recuperação</h2>
 <ul class="text-muted mb-0">
-<li>A prova de recuperação acontece na semana 22 e cobre o semestre inteiro, ou seja, os dez temas desta revisão.</li>
+<li>A prova de recuperação acontece na semana 20 e cobre o semestre inteiro, ou seja, os dez temas desta revisão.</li>
 <li>Estude pelo seu repositório: saiba explicar cada teste, cada arquivo de configuração e os seus commits.</li>
 <li>Refaça os laboratórios desta aula e responda às 14 questões da seção 13 em voz alta, com exemplos do <code>organizacao-recursos</code>.</li>
 <li>Formato, horário e o que pode ser consultado ficam no aviso da disciplina (o sino no canto da página) e na home de Qualidade 2027.1.</li>
 </ul>
 </section>
 
-<div class="text-center"><a href="../slide_aula17-revisao.html" class="btn btn-outline-danger rounded-pill me-2"><i class="fas fa-desktop me-1" aria-hidden="true"></i> Ver slides</a><a href="../../home_qualidade_2027_1.html" class="btn btn-outline-secondary rounded-pill"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar</a></div>
+<div class="text-center"><a href="../slide_aula15-revisao.html" class="btn btn-outline-danger rounded-pill me-2"><i class="fas fa-desktop me-1" aria-hidden="true"></i> Ver slides</a><a href="../../home_qualidade_2027_1.html" class="btn btn-outline-secondary rounded-pill"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar</a></div>
 
 </div></div></main>
 <footer class="bg-light text-dark py-4 mt-5"><div class="container text-center"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac" height="25" class="mb-2 opacity-75"><p class="small text-muted mb-0">&copy; 2026 Senac, Hub de Aulas do Professor Afonso.</p></div></footer>

@@ -5,7 +5,7 @@
 <link rel="icon" type="image/png" href="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dublês de teste e chamadas de API seguras - Material</title>
-<meta name="description" content="Material da Aula 11 de Qualidade de Software 2027.1: dummy, stub, spy, mock e fake no node:test, ViaCEP isolada por injeção de fetch, timeout, degradação, Express 5 com supertest e teste de contrato.">
+<meta name="description" content="Material da Aula 10 de Qualidade de Software 2027.1: dummy, stub, spy, mock e fake no node:test, ViaCEP isolada por injeção de fetch, timeout, degradação, Express 5 com supertest e teste de contrato.">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 <link rel="stylesheet" href="../../../css/style.css">
@@ -13,14 +13,14 @@
 <body>
 <nav class="navbar navbar-expand-lg navbar-light bg-light sticky-top shadow-sm"><div class="container"><a class="navbar-brand d-flex align-items-center" href="../../../index.html"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac Logo" class="me-2" style="height:40px"><span class="fw-bold text-dark">Hub de Aulas</span></a><div class="collapse navbar-collapse"><ul class="navbar-nav ms-auto"><li class="nav-item"><a class="nav-link" href="../../home_qualidade_2027_1.html">Qualidade 2027.1</a></li></ul></div></div></nav>
 
-<header class="hero-section bg-quality d-flex align-items-center py-3" style="min-height:12vh"><div class="container"><a href="../../home_qualidade_2027_1.html" class="btn btn-sm btn-outline-light rounded-pill mb-2"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar para Qualidade 2027.1</a><div><span class="badge bg-white text-danger mb-1">Aula 11 &middot; Semana 15 &middot; 12/04 a 16/04</span><h1 class="h3 fw-bold text-white mb-0">Dublês de teste e chamadas de API seguras</h1></div></div></header>
+<header class="hero-section bg-quality d-flex align-items-center py-3" style="min-height:12vh"><div class="container"><a href="../../home_qualidade_2027_1.html" class="btn btn-sm btn-outline-light rounded-pill mb-2"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar para Qualidade 2027.1</a><div><span class="badge bg-white text-danger mb-1">Aula 10 &middot; Semana 14 &middot; 05/04 a 09/04</span><h1 class="h3 fw-bold text-white mb-0">Dublês de teste e chamadas de API seguras</h1></div></div></header>
 
 <main class="container py-5"><div class="row"><div class="col-lg-9 mx-auto">
 
 <section class="glass-card p-4 p-md-5 mb-4">
 <h2 class="h3 fw-bold">Objetivo da aula</h2>
 <p class="lead text-muted">Sair da aula com o cadastro de alunos e professores do <code>organizacao-recursos</code> buscando o endereço na ViaCEP, testado só com dublês, sem nenhum teste da suíte padrão acessando a internet, e com o cadastro funcionando mesmo quando a ViaCEP falha.</p>
-<p class="text-muted mb-0">Como na Aula 10, o primeiro bloco acontece em laboratórios simulados do VS Code no repositório <code>biblioteca-campus</code>: o agente gera o código a partir de um prompt e o professor confere com testes e <code>git diff</code>. Em quatro dos oito laboratórios o agente errou, e a revisão pegou o erro antes do commit. O segundo bloco é laboratório individual com os três prompts desta página.</p>
+<p class="text-muted mb-0">Como na Aula 09, o primeiro bloco acontece em laboratórios simulados do VS Code no repositório <code>biblioteca-campus</code>: o agente gera o código a partir de um prompt e o professor confere com testes e <code>git diff</code>. Em quatro dos oito laboratórios o agente errou, e a revisão pegou o erro antes do commit. O segundo bloco é laboratório individual com os três prompts desta página.</p>
 <p class="small text-muted mt-3 mb-0">Os prompts desta página servem para o chat do GitHub Copilot no modo Agent, o agente padrão da disciplina, e também para o opencode (<code>opencode run "..."</code>). Os comandos <code>opencode run</code> que aparecem nos exemplos equivalem a colar o mesmo pedido no chat do Copilot.</p>
 </section>
 
@@ -102,7 +102,7 @@ test('mock.timers: 30 dias de atraso param no teto de 3000', (t) =&gt; {
     async buscarAluno(id) { return alunos.get(id) ?? null; }
   };
 }</pre>
-<p class="text-muted mb-0">O fake só vale se se comportar como o repositório real. Na Aula 10, um fake escondeu o <code>= NULL</code> do SQL. Para evitar isso, a mesma suíte (<code>test/compartilhado/contrato-repositorio.js</code>) roda no fake, dentro de <code>test/unidade</code>, e no repositório pg, dentro de <code>test/integracao</code>. No laboratório, os mesmos três testes levaram 50 ms no fake e 4,3 s no banco real.</p>
+<p class="text-muted mb-0">O fake só vale se se comportar como o repositório real. Na Aula 09, um fake escondeu o <code>= NULL</code> do SQL. Para evitar isso, a mesma suíte (<code>test/compartilhado/contrato-repositorio.js</code>) roda no fake, dentro de <code>test/unidade</code>, e no repositório pg, dentro de <code>test/integracao</code>. No laboratório, os mesmos três testes levaram 50 ms no fake e 4,3 s no banco real.</p>
 </section>
 
 <section class="glass-card p-4 p-md-5 mb-4">
@@ -312,12 +312,12 @@ test('ViaCEP devolve os campos que o sistema usa', { skip: pular }, async () =&g
 
 <section class="glass-card p-4 p-md-5 mb-4">
 <h2 class="h3 fw-bold">13. Entregável e checagem</h2>
-<p class="text-muted"><code>buscarEndereco</code> com fetch injetado, POST /alunos e /professores com degradação testados por supertest, guarda de rede na suíte de unidade e contrato opcional da ViaCEP, tudo na main com o CI verde. Cada prompt vai numa branch curta (<code>feat/viacep</code>, <code>feat/cadastro-endereco</code>, <code>test/contrato-viacep</code>) integrada com <code>git merge --ff-only</code>. Se houver issue de feedback aberta da Aula 10, responda com um commit <code>fix(escopo): o que mudou (#N)</code> e <code>Closes #N</code> no corpo.</p>
+<p class="text-muted"><code>buscarEndereco</code> com fetch injetado, POST /alunos e /professores com degradação testados por supertest, guarda de rede na suíte de unidade e contrato opcional da ViaCEP, tudo na main com o CI verde. Cada prompt vai numa branch curta (<code>feat/viacep</code>, <code>feat/cadastro-endereco</code>, <code>test/contrato-viacep</code>) integrada com <code>git merge --ff-only</code>. Se houver issue de feedback aberta da Aula 09, responda com um commit <code>fix(escopo): o que mudou (#N)</code> e <code>Closes #N</code> no corpo.</p>
 <h3 class="h6 fw-bold">O que o professor confere na mesa</h3>
 <ul class="text-muted mb-0"><li>Você aponta, em cada teste, qual dos cinco dublês usou e por quê.</li><li>Com o stub de ViaCEP indisponível, o cadastro responde 201 com endereço pendente.</li><li>O professor troca um stub pelo real e o guarda de rede reprova.</li><li>A issue de feedback está fechada por um commit <code>fix(...): ... (#N)</code> com <code>Closes #N</code>.</li></ul>
 </section>
 
-<div class="text-center"><a href="../slide_aula11-dubles-viacep.html" class="btn btn-outline-danger rounded-pill me-2"><i class="fas fa-desktop me-1" aria-hidden="true"></i> Ver slides</a><a href="../../home_qualidade_2027_1.html" class="btn btn-outline-secondary rounded-pill"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar</a></div>
+<div class="text-center"><a href="../slide_aula10-dubles-viacep.html" class="btn btn-outline-danger rounded-pill me-2"><i class="fas fa-desktop me-1" aria-hidden="true"></i> Ver slides</a><a href="../../home_qualidade_2027_1.html" class="btn btn-outline-secondary rounded-pill"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar</a></div>
 
 </div></div></main>
 <footer class="bg-light text-dark py-4 mt-5"><div class="container text-center"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac" height="25" class="mb-2 opacity-75"><p class="small text-muted mb-0">&copy; 2026 Senac, Hub de Aulas do Professor Afonso.</p></div></footer>

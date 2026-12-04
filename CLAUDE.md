@@ -61,8 +61,8 @@ Home `pages/home_qualidade_2027_1.html`, slides e materiais em `pages/qualidade3
 `data-disciplina="qualidade"` (mesma regra de 2026.2).
 
 - **Tudo individual, sem grupos.** Dois trabalhos no mesmo repositório do aluno (`organizacao-recursos`):
-  `trabalho-1.html` (entrega semana 10, prova oral 11–13) e `trabalho-2.html` (entrega 17, oral 18–20);
-  revisão na 21 e recuperação na 22. Orientações da oral em `prova-oral.html`.
+  `trabalho-1.html` (entrega semana 10, prova oral 11–12) e `trabalho-2.html` (entrega 16, oral 17–18);
+  revisão na 19, recuperação na 20 e acompanhamento (sem conteúdo novo) nas semanas 21 e 22. Orientações da oral em `prova-oral.html`.
 - **Entrega, correção e feedback no GitHub.** Cards de entrega não têm slide nem material, só o botão
   **Entregar** → `qualidade3/entrega/entrega.html` (nome completo + link do repositório; formulários
   `senac-qs-2027-1-trabalho-{1,2}` em `supabase/entregas-qualidade3-2027-1.sql`, `max_integrantes = 1`).

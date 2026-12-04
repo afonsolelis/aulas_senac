@@ -27,16 +27,17 @@
 <h2 class="h3 fw-bold">1. Como a disciplina funciona</h2>
 <ul class="text-muted">
 <li>Todo o trabalho é individual. Não há grupos em nenhuma etapa.</li>
-<li>Há dois trabalhos. Cada um é entregue pelo link do repositório público no GitHub, com nome completo, no formulário de entrega da home. Depois da entrega vêm três dias de prova oral, em que o aluno explica o próprio código e o próprio histórico de commits.</li>
+<li>Há dois trabalhos. Cada um é entregue pelo link do repositório público no GitHub, com nome completo, no formulário de entrega da home. Depois da entrega vêm dois dias de prova oral, em que o aluno explica o próprio código e o próprio histórico de commits.</li>
 <li>Correção e feedback acontecem no GitHub: o professor abre issues no seu repositório. A resposta é um commit que cita a issue, por exemplo <code>fix(cep): trata CEP com hífen (#4)</code>, com <code>Closes #4</code> no corpo da mensagem para fechá-la quando chegar à main.</li>
 <li>Não usamos pull request, já que ninguém revisa o código de outra pessoa. O que vale é o histórico da main.</li>
 </ul>
 <div class="table-responsive"><table class="table table-sm align-middle mb-0">
 <thead class="table-light"><tr><th>Semanas</th><th>Conteúdo</th><th>Avaliação</th></tr></thead>
 <tbody>
-<tr><td>4 a 9</td><td>Aulas 01 a 05: ambiente, SDD, caixas branca e preta, TDD, cobertura e CI</td><td>Trabalho 1 entregue na semana 10; prova oral nas semanas 11, 12 e 13</td></tr>
-<tr><td>14 a 16</td><td>Aulas 10 a 12: banco real, dublês e ViaCEP, BDD e carga</td><td>Trabalho 2 entregue na semana 17; prova oral nas semanas 18, 19 e 20</td></tr>
-<tr><td>21 e 22</td><td>Revisão geral</td><td>Prova de recuperação na semana 22</td></tr>
+<tr><td>4 a 9</td><td>Aulas 01 a 05: ambiente, SDD, caixas branca e preta, TDD, cobertura e CI</td><td>Trabalho 1 entregue na semana 10; prova oral nas semanas 11 e 12</td></tr>
+<tr><td>13 a 15</td><td>Aulas 09 a 11: banco real, dublês e ViaCEP, BDD e carga</td><td>Trabalho 2 entregue na semana 16; prova oral nas semanas 17 e 18</td></tr>
+<tr><td>19 e 20</td><td>Revisão geral</td><td>Prova de recuperação na semana 20</td></tr>
+<tr><td>21 e 22</td><td>Acompanhamento</td><td>Atendimento individual sobre o repositório e as issues de feedback</td></tr>
 </tbody></table></div>
 </section>
 
@@ -155,16 +156,16 @@ git log --oneline --graph -5</pre>
 <thead class="table-light"><tr><th>Característica</th><th>Pergunta que ela faz</th><th>Subcaracterísticas</th><th>Onde a disciplina verifica</th></tr></thead>
 <tbody>
 <tr><td>Adequação funcional</td><td>As funções estão completas, corretas e são as que o usuário precisa?</td><td>completude funcional, correção funcional, pertinência funcional</td><td>teste de unidade, cenário BDD</td></tr>
-<tr><td>Eficiência de desempenho</td><td>Quanto tempo leva e quanto recurso consome sob a carga esperada?</td><td>comportamento no tempo, utilização de recursos, capacidade</td><td>teste de carga (Aula 12)</td></tr>
-<tr><td>Compatibilidade</td><td>Convive e troca dados com outros sistemas?</td><td>coexistência, interoperabilidade</td><td>teste de contrato e dublê da ViaCEP (Aula 11)</td></tr>
-<tr><td>Capacidade de interação</td><td>É fácil de aprender e de operar, e protege o usuário de erros?</td><td>reconhecimento de adequação, aprendizagem, operabilidade, proteção contra erro do usuário, engajamento, inclusividade, assistência ao usuário, autodescrição</td><td>teste de API com mensagens de erro (Aula 11)</td></tr>
-<tr><td>Confiabilidade</td><td>Funciona sem falhar, fica disponível e se recupera?</td><td>ausência de falhas, disponibilidade, tolerância a falhas, recuperabilidade</td><td>dublê de teste, integração com banco (Aulas 10 e 11)</td></tr>
-<tr><td>Segurança</td><td>Protege confidencialidade, integridade e autenticidade?</td><td>confidencialidade, integridade, não repúdio, responsabilização, autenticidade, resistência</td><td>análise estática, SQL parametrizado (Aulas 05 e 10)</td></tr>
+<tr><td>Eficiência de desempenho</td><td>Quanto tempo leva e quanto recurso consome sob a carga esperada?</td><td>comportamento no tempo, utilização de recursos, capacidade</td><td>teste de carga (Aula 11)</td></tr>
+<tr><td>Compatibilidade</td><td>Convive e troca dados com outros sistemas?</td><td>coexistência, interoperabilidade</td><td>teste de contrato e dublê da ViaCEP (Aula 10)</td></tr>
+<tr><td>Capacidade de interação</td><td>É fácil de aprender e de operar, e protege o usuário de erros?</td><td>reconhecimento de adequação, aprendizagem, operabilidade, proteção contra erro do usuário, engajamento, inclusividade, assistência ao usuário, autodescrição</td><td>teste de API com mensagens de erro (Aula 10)</td></tr>
+<tr><td>Confiabilidade</td><td>Funciona sem falhar, fica disponível e se recupera?</td><td>ausência de falhas, disponibilidade, tolerância a falhas, recuperabilidade</td><td>dublê de teste, integração com banco (Aulas 09 e 10)</td></tr>
+<tr><td>Segurança</td><td>Protege confidencialidade, integridade e autenticidade?</td><td>confidencialidade, integridade, não repúdio, responsabilização, autenticidade, resistência</td><td>análise estática, SQL parametrizado (Aulas 05 e 09)</td></tr>
 <tr><td>Manutenibilidade</td><td>É modular, testável e fácil de modificar?</td><td>modularidade, reusabilidade, analisabilidade, modificabilidade, testabilidade</td><td>TDD, cobertura e ESLint (Aulas 04 e 05)</td></tr>
-<tr><td>Flexibilidade</td><td>Adapta-se a outro ambiente, escala e instala com facilidade?</td><td>adaptabilidade, escalabilidade, instalabilidade, substituibilidade</td><td><code>npm ci</code>, migrações e CI (Aulas 05 e 10)</td></tr>
+<tr><td>Flexibilidade</td><td>Adapta-se a outro ambiente, escala e instala com facilidade?</td><td>adaptabilidade, escalabilidade, instalabilidade, substituibilidade</td><td><code>npm ci</code>, migrações e CI (Aulas 05 e 09)</td></tr>
 <tr><td>Proteção (safety)</td><td>Evita dano a pessoas, patrimônio e ambiente?</td><td>restrição operacional, identificação de risco, falha segura, alerta de perigo, integração segura</td><td>teste de unidade e cenário BDD de recurso interditado</td></tr>
 </tbody></table></div>
-<p class="text-muted mb-0">Uma característica só vira requisito quando ganha métrica, meta numérica e uma técnica que consiga reprová-la. "O sistema deve ser rápido" não reprova nada. "O p95 do tempo de resposta da busca fica abaixo de 300 ms com 50 usuários simultâneos" vira um teste de carga na Aula 12.</p>
+<p class="text-muted mb-0">Uma característica só vira requisito quando ganha métrica, meta numérica e uma técnica que consiga reprová-la. "O sistema deve ser rápido" não reprova nada. "O p95 do tempo de resposta da busca fica abaixo de 300 ms com 50 usuários simultâneos" vira um teste de carga na Aula 11.</p>
 </section>
 
 <section class="glass-card p-4 p-md-5 mb-4">

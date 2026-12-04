@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="keywords" content="dublês de teste, stub, spy, mock, fake, dummy, node:test, ViaCEP, fetch, AbortSignal, Express 5, supertest, teste de contrato, qualidade de software" />
-    <title>Aula 11 - Dublês de teste e chamadas de API seguras</title>
+    <title>Aula 10 - Dublês de teste e chamadas de API seguras</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
     <link rel="stylesheet" href="../../css/style.css" />
@@ -22,9 +22,9 @@
         <div class="glass-cover text-center">
           <img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac Logo" height="80" class="mb-3" />
           <h5 class="text-uppercase text-secondary fw-bold">Qualidade de Software · 2027.1</h5>
-          <h1 class="display-5 fw-bold text-dark">Aula 11: Dublês de teste e chamadas de API seguras</h1>
+          <h1 class="display-5 fw-bold text-dark">Aula 10: Dublês de teste e chamadas de API seguras</h1>
           <p class="fs-4 text-secondary">Dummy, stub, spy, mock e fake no node:test, ViaCEP isolada por injeção de fetch e cadastro que sobrevive à falha</p>
-          <span class="badge bg-danger px-3 py-2 rounded-pill">Semana 15 · 12/04 a 16/04</span>
+          <span class="badge bg-danger px-3 py-2 rounded-pill">Semana 14 · 05/04 a 09/04</span>
           <div class="slide-keywords d-none" aria-hidden="true"><span class="keyword">dublês</span><span class="keyword">ViaCEP</span><span class="keyword">supertest</span><span class="keyword">contrato</span></div>
         </div>
       </div>
@@ -149,7 +149,7 @@
                 <div class="rl obj"><b>Objetivo</b>Trocar o PostgreSQL por uma implementação em memória que se comporta como ele.</div>
                 <div class="rl"><b>Faça</b>1. Rode "opencode gera o fake".<br>2. Abra <code>contrato-repositorio.js</code>: a mesma suíte roda no fake e no pg.<br>3. Rode "Contrato no fake" e "Contrato no PostgreSQL".</div>
                 <div class="rl obs"><b>Observe</b>O fake devolve o mesmo <code>code: '23505'</code> que o pg para e-mail repetido; é isso que permite a rota responder 409 nos dois casos.</div>
-                <div class="rl conc"><b>Conclusão</b>Um fake só vale se passar na mesma suíte que o real. Sem isso, ele pode mentir, como na Aula 10.</div>
+                <div class="rl conc"><b>Conclusão</b>Um fake só vale se passar na mesma suíte que o real. Sem isso, ele pode mentir, como na Aula 09.</div>
               </div>
             </div>
             <div class="lab-area" id="lab-fake"></div>
@@ -296,7 +296,7 @@
             <div class="col-md-6">
               <div class="card border-0 shadow-sm p-4 h-100">
                 <h3 class="h5 fw-bold">Parte 2 · rotas e contrato (55 min)</h3>
-                <ol class="mb-0"><li>Prompt 2 numa branch <code>feat/cadastro-endereco</code>.</li><li>Prompt 3 numa branch <code>test/contrato-viacep</code>.</li><li><code>npm test</code>, <code>npm run test:int</code> e merge com <code>--ff-only</code>.</li><li>Responda à issue de feedback da Aula 10 com <code>fix(...): ... (#N)</code>.</li></ol>
+                <ol class="mb-0"><li>Prompt 2 numa branch <code>feat/cadastro-endereco</code>.</li><li>Prompt 3 numa branch <code>test/contrato-viacep</code>.</li><li><code>npm test</code>, <code>npm run test:int</code> e merge com <code>--ff-only</code>.</li><li>Responda à issue de feedback da Aula 09 com <code>fix(...): ... (#N)</code>.</li></ol>
               </div>
             </div>
           </div>
@@ -343,7 +343,7 @@
       <!-- 21. Entregável -->
       <div class="slide" id="slide-21">
         <div class="slide-content text-center">
-          <span class="badge bg-success fs-6 mb-3 px-4 py-2 rounded-pill">Entregável da Aula 11</span>
+          <span class="badge bg-success fs-6 mb-3 px-4 py-2 rounded-pill">Entregável da Aula 10</span>
           <p class="fs-4 mb-4"><code>buscarEndereco</code> com fetch injetado, POST /alunos e /professores com degradação testados por supertest, guarda de rede na suíte de unidade e contrato opcional da ViaCEP, tudo na main com o CI verde.</p>
           <div class="card border-0 shadow-sm p-4 text-start">
             <h3 class="h4 fw-bold"><i class="fas fa-chalkboard-user me-2" aria-hidden="true"></i>O que confiro na mesa</h3>
@@ -368,8 +368,8 @@
         <div class="progress mx-3" style="width: 100px; height: 6px"><div id="progressBar" class="progress-bar bg-dark" role="progressbar" style="width: 0%"></div></div>
         <span id="slideCounter" class="small text-muted fw-semibold me-2">1 / 22</span><button id="nextBtn" class="ms-2" aria-label="Próximo slide"><i class="fas fa-chevron-right" aria-hidden="true"></i></button><button id="fullscreenBtn" class="ms-2" aria-label="Alternar tela cheia"><i class="fas fa-expand" aria-hidden="true"></i></button>
       </div>
-      <div class="text-center text-muted small d-none d-md-block">Qualidade · Dublês de teste e ViaCEP · Semana 15</div>
-      <a href="material/material_aula11-dubles-viacep.html" class="btn btn-outline-primary btn-sm rounded-pill"><i class="fas fa-book me-1" aria-hidden="true"></i> Ver material escrito</a><a href="../../index.html"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac" height="30" class="opacity-75" /></a>
+      <div class="text-center text-muted small d-none d-md-block">Qualidade · Dublês de teste e ViaCEP · Semana 14</div>
+      <a href="material/material_aula10-dubles-viacep.html" class="btn btn-outline-primary btn-sm rounded-pill"><i class="fas fa-book me-1" aria-hidden="true"></i> Ver material escrito</a><a href="../../index.html"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac" height="30" class="opacity-75" /></a>
     </footer>
 
     <script src="../../js/labs.js"></script>

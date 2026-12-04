@@ -13,7 +13,7 @@
 -- completo e o link do repositório público no GitHub; a página é
 -- pages/qualidade3/entrega/entrega.html. O professor abre e fecha o
 -- recebimento em pages/qualidade3/entrega/professor.html. O Trabalho 2
--- nasce fechado e é aberto pelo professor na semana 17.
+-- nasce fechado e é aberto pelo professor na semana 16.
 --
 -- Quando as turmas de 2027.1 forem definidas, o campo turma pode ser
 -- ajustado com update; o slug não muda.

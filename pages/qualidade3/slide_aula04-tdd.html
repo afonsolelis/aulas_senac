@@ -65,7 +65,7 @@
             <div class="col-md-6">
               <div class="card border-0 shadow-sm p-4 h-100">
                 <h3 class="h5 fw-bold"><i class="fas fa-xmark me-2 text-danger" aria-hidden="true"></i>Não é teste de unidade</h3>
-                <ul class="mb-0"><li>Abre conexão com o PostgreSQL: teste de integração (Aula 10).</li><li>Chama a ViaCEP de verdade: depende da rede (Aula 11 usa dublês).</li><li>Sobe a API e faz requisição HTTP: teste de API, com supertest.</li><li>Usa <code>new Date()</code> sem argumento: passa hoje e falha daqui a um mês.</li></ul>
+                <ul class="mb-0"><li>Abre conexão com o PostgreSQL: teste de integração (Aula 09).</li><li>Chama a ViaCEP de verdade: depende da rede (Aula 10 usa dublês).</li><li>Sobe a API e faz requisição HTTP: teste de API, com supertest.</li><li>Usa <code>new Date()</code> sem argumento: passa hoje e falha daqui a um mês.</li></ul>
               </div>
             </div>
           </div>
@@ -249,7 +249,7 @@
                 <div class="rl obj"><b>Objetivo</b>Comparar a saída de testes com nomes vagos e com nomes que descrevem a regra, e separar unidade de integração.</div>
                 <div class="rl"><b>Faça</b>1. "Nomes vagos": tente dizer qual regra quebrou.<br>2. Peça a revisão ao agente e leia a proposta antes de aceitar.<br>3. Confira o diff e rode os testes de unidade.<br>4. Rode "Teste que fala com o banco".</div>
                 <div class="rl obs"><b>Observe</b>A mesma falha fica legível só na segunda saída. O teste da pasta <code>integracao/</code> demora 1,5 s e cai com <code>ECONNREFUSED</code>: ele depende de um PostgreSQL rodando.</div>
-                <div class="rl conc"><b>Conclusão</b>Pedir a lista antes de gravar deixa a decisão com você; confira que nenhuma asserção mudou. O que precisa de banco fica em <code>test/integracao/</code> e ganha Testcontainers na Aula 10.</div>
+                <div class="rl conc"><b>Conclusão</b>Pedir a lista antes de gravar deixa a decisão com você; confira que nenhuma asserção mudou. O que precisa de banco fica em <code>test/integracao/</code> e ganha Testcontainers na Aula 09.</div>
               </div>
             </div>
             <div class="lab-area" id="lab-aaa"></div>
@@ -890,7 +890,7 @@ it('grava o empréstimo na tabela emprestimos', async () => {
       '  Error: connect ECONNREFUSED 127.0.0.1:5432',
       '[mute]       at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)',
       'ℹ tests 1', 'ℹ pass 0', '[err] ℹ fail 1', '[mute] ℹ duration_ms 1601.77', '',
-      '[warn] Depende de um PostgreSQL rodando: é teste de integração, assunto da Aula 10 com Testcontainers.' ] }
+      '[warn] Depende de um PostgreSQL rodando: é teste de integração, assunto da Aula 09 com Testcontainers.' ] }
   ]
 });
     </script>

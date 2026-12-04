@@ -169,32 +169,27 @@
               "especificacao": "pages/qualidade3/trabalho-1.html",
               "conteudo": "Aulas 01 a 05 (semanas 4 a 9)",
               "semana_entrega": 10,
-              "prova_oral": [
-                11,
-                12,
-                13
-              ],
+              "prova_oral": [11, 12],
               "formulario": "senac-qs-2027-1-trabalho-1"
             },
             "trabalho_2": {
               "especificacao": "pages/qualidade3/trabalho-2.html",
               "abertura": 11,
-              "conteudo": "Aulas 10 a 12 (semanas 14 a 16)",
-              "semana_entrega": 17,
-              "prova_oral": [
-                18,
-                19,
-                20
-              ],
+              "conteudo": "Aulas 09 a 11 (semanas 13 a 15)",
+              "semana_entrega": 16,
+              "prova_oral": [17, 18],
               "formulario": "senac-qs-2027-1-trabalho-2"
             },
             "entrega": "pages/qualidade3/entrega/entrega.html (nome completo e link do repositório; SQL em supabase/entregas-qualidade3-2027-1.sql)",
             "prova_oral": "pages/qualidade3/prova-oral.html",
             "revisao": {
-              "semana": 21
+              "semana": 19
             },
             "recuperacao": {
-              "semana": 22
+              "semana": 20
+            },
+            "acompanhamento": {
+              "semanas": [21, 22]
             },
             "encerramento": {
               "semana": 22,
@@ -229,24 +224,24 @@
               "slide": "slide_aula05-cobertura-ci.html"
             },
             {
+              "aula": "09",
+              "semana": 13,
+              "slide": "slide_aula09-integracao-banco.html"
+            },
+            {
               "aula": "10",
               "semana": 14,
-              "slide": "slide_aula10-integracao-banco.html"
+              "slide": "slide_aula10-dubles-viacep.html"
             },
             {
               "aula": "11",
               "semana": 15,
-              "slide": "slide_aula11-dubles-viacep.html"
+              "slide": "slide_aula11-bdd-carga.html"
             },
             {
-              "aula": "12",
-              "semana": 16,
-              "slide": "slide_aula12-bdd-carga.html"
-            },
-            {
-              "aula": "17",
-              "semana": 21,
-              "slide": "slide_aula17-revisao.html"
+              "aula": "15",
+              "semana": 19,
+              "slide": "slide_aula15-revisao.html"
             }
           ],
           "marcos": {
@@ -254,27 +249,22 @@
               "semana": 10
             },
             "prova_oral_trabalho_1": {
-              "semanas": [
-                11,
-                12,
-                13
-              ]
+              "semanas": [11, 12]
             },
             "entrega_trabalho_2": {
-              "semana": 17
+              "semana": 16
             },
             "prova_oral_trabalho_2": {
-              "semanas": [
-                18,
-                19,
-                20
-              ]
+              "semanas": [17, 18]
             },
             "revisao": {
-              "semana": 21
+              "semana": 19
             },
             "recuperacao": {
-              "semana": 22
+              "semana": 20
+            },
+            "acompanhamento": {
+              "semanas": [21, 22]
             }
           }
         },

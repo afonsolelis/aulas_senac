@@ -5,7 +5,7 @@
 <link rel="icon" type="image/png" href="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Testes de integração com banco de dados real - Material</title>
-<meta name="description" content="Material da Aula 10 de Qualidade de Software 2027.1: unidade e integração, DER na 3FN, restrições, migrações versionadas, repositório com pg, PostgreSQL no teste com Testcontainers, isolamento e CI.">
+<meta name="description" content="Material da Aula 09 de Qualidade de Software 2027.1: unidade e integração, DER na 3FN, restrições, migrações versionadas, repositório com pg, PostgreSQL no teste com Testcontainers, isolamento e CI.">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 <link rel="stylesheet" href="../../../css/style.css">
@@ -13,14 +13,14 @@
 <body>
 <nav class="navbar navbar-expand-lg navbar-light bg-light sticky-top shadow-sm"><div class="container"><a class="navbar-brand d-flex align-items-center" href="../../../index.html"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac Logo" class="me-2" style="height:40px"><span class="fw-bold text-dark">Hub de Aulas</span></a><div class="collapse navbar-collapse"><ul class="navbar-nav ms-auto"><li class="nav-item"><a class="nav-link" href="../../home_qualidade_2027_1.html">Qualidade 2027.1</a></li></ul></div></div></nav>
 
-<header class="hero-section bg-quality d-flex align-items-center py-3" style="min-height:12vh"><div class="container"><a href="../../home_qualidade_2027_1.html" class="btn btn-sm btn-outline-light rounded-pill mb-2"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar para Qualidade 2027.1</a><div><span class="badge bg-white text-danger mb-1">Aula 10 &middot; Semana 14 &middot; 05/04 a 09/04</span><h1 class="h3 fw-bold text-white mb-0">Testes de integração com banco de dados real</h1></div></div></header>
+<header class="hero-section bg-quality d-flex align-items-center py-3" style="min-height:12vh"><div class="container"><a href="../../home_qualidade_2027_1.html" class="btn btn-sm btn-outline-light rounded-pill mb-2"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar para Qualidade 2027.1</a><div><span class="badge bg-white text-danger mb-1">Aula 09 &middot; Semana 13 &middot; 29/03 a 02/04</span><h1 class="h3 fw-bold text-white mb-0">Testes de integração com banco de dados real</h1></div></div></header>
 
 <main class="container py-5"><div class="row"><div class="col-lg-9 mx-auto">
 
 <section class="glass-card p-4 p-md-5 mb-4">
 <h2 class="h3 fw-bold">Objetivo da aula</h2>
 <p class="lead text-muted">Sair da aula com o <code>organizacao-recursos</code> guardando dados em PostgreSQL 16, com DER na 3FN, migrações versionadas, um repositório com queries parametrizadas e uma suíte de integração que roda contra um banco real no Codespace e no GitHub Actions.</p>
-<p class="text-muted mb-0">O primeiro bloco é demonstração no repositório <code>biblioteca-campus</code>, em laboratórios simulados do VS Code: o agente gera o código a partir de um prompt e o professor confere o resultado com testes, <code>git diff</code> e psql antes de qualquer commit. O segundo bloco é laboratório: cada aluno aplica os três prompts desta página no próprio repositório. Esta é a primeira aula do segundo bloco, depois das provas orais do Trabalho 1. O <a href="../trabalho-2.html">enunciado do Trabalho 2</a> foi aberto na semana 11 e a entrega é na semana 17.</p>
+<p class="text-muted mb-0">O primeiro bloco é demonstração no repositório <code>biblioteca-campus</code>, em laboratórios simulados do VS Code: o agente gera o código a partir de um prompt e o professor confere o resultado com testes, <code>git diff</code> e psql antes de qualquer commit. O segundo bloco é laboratório: cada aluno aplica os três prompts desta página no próprio repositório. Esta é a primeira aula do segundo bloco, depois das provas orais do Trabalho 1. O <a href="../trabalho-2.html">enunciado do Trabalho 2</a> foi aberto na semana 11 e a entrega é na semana 16.</p>
 <p class="small text-muted mt-3 mb-0">Os prompts desta página servem para o chat do GitHub Copilot no modo Agent, o agente padrão da disciplina, e também para o opencode (<code>opencode run "..."</code>). Os comandos <code>opencode run</code> que aparecem nos exemplos equivalem a colar o mesmo pedido no chat do Copilot.</p>
 </section>
 
@@ -46,7 +46,7 @@
 <li>2FN: toda coluna depende da chave inteira. <code>titulo</code> dentro de <code>emprestimos</code> depende só de <code>livro_id</code>, então pertence a <code>livros</code>.</li>
 <li>3FN: nenhuma coluna depende de outra que não é chave. Logradouro, bairro, cidade e UF dependem do CEP, e o CEP depende do aluno. Por isso o endereço vai para uma tabela <code>ceps</code>, e <code>alunos</code> guarda só o CEP e o número.</li>
 </ul>
-<p class="text-muted">No <code>biblioteca-campus</code>, o DER tem quatro tabelas do domínio: <code>alunos</code>, <code>livros</code>, <code>emprestimos</code> (com <code>aluno_id</code>, <code>livro_id</code>, <code>emprestado_em</code>, <code>devolucao_prevista</code> e <code>devolvido_em</code>) e <code>ceps</code>. Aluno e livro têm relação 1:N com empréstimo. A ligação entre <code>alunos.cep</code> e <code>ceps</code> fica sem foreign key por decisão: na Aula 11, o aluno poderá ser cadastrado com a ViaCEP fora do ar, e o endereço pendente é justamente o CEP que ainda não tem linha em <code>ceps</code>. Uma quinta tabela, <code>schema_migrations</code>, controla as migrações e não faz parte do domínio.</p>
+<p class="text-muted">No <code>biblioteca-campus</code>, o DER tem quatro tabelas do domínio: <code>alunos</code>, <code>livros</code>, <code>emprestimos</code> (com <code>aluno_id</code>, <code>livro_id</code>, <code>emprestado_em</code>, <code>devolucao_prevista</code> e <code>devolvido_em</code>) e <code>ceps</code>. Aluno e livro têm relação 1:N com empréstimo. A ligação entre <code>alunos.cep</code> e <code>ceps</code> fica sem foreign key por decisão: na Aula 10, o aluno poderá ser cadastrado com a ViaCEP fora do ar, e o endereço pendente é justamente o CEP que ainda não tem linha em <code>ceps</code>. Uma quinta tabela, <code>schema_migrations</code>, controla as migrações e não faz parte do domínio.</p>
 <p class="text-muted mb-0">No seu projeto, o DER cobre alunos, professores, salas, materiais, reservas e a tabela de ligação entre reservas e materiais. O arquivo <code>docs/der.md</code> traz o diagrama em Mermaid (<code>erDiagram</code>) e uma justificativa de 1FN, 2FN e 3FN por tabela. Na prova oral, essa justificativa será perguntada.</p>
 </section>
 
@@ -163,7 +163,7 @@ grep -rnE "query\((\"|').*(\+|\$\{)" src/</pre>
 
 <section class="glass-card p-4 p-md-5 mb-4">
 <h2 class="h3 fw-bold">6. PostgreSQL de verdade no teste com Testcontainers</h2>
-<p class="text-muted">Trocar o banco por SQLite ou por um mock do pg deixa o teste mais rápido e menos útil. O SQLite tem outro dialeto: não conhece <code>EXCLUDE USING gist</code>, <code>timestamptz</code> nem <code>RESTART IDENTITY</code>, vem com foreign keys desligadas por padrão e devolve outros códigos de erro. Um mock do pg confere que <code>query</code> foi chamada com a string que você escreveu, e por isso aceita o <code>= NULL</code> da seção 1 e qualquer restrição esquecida. O banco é parte do seu sistema; dublês ficam para o que está fora do seu controle, como a ViaCEP na Aula 11.</p>
+<p class="text-muted">Trocar o banco por SQLite ou por um mock do pg deixa o teste mais rápido e menos útil. O SQLite tem outro dialeto: não conhece <code>EXCLUDE USING gist</code>, <code>timestamptz</code> nem <code>RESTART IDENTITY</code>, vem com foreign keys desligadas por padrão e devolve outros códigos de erro. Um mock do pg confere que <code>query</code> foi chamada com a string que você escreveu, e por isso aceita o <code>= NULL</code> da seção 1 e qualquer restrição esquecida. O banco é parte do seu sistema; dublês ficam para o que está fora do seu controle, como a ViaCEP na Aula 10.</p>
 <p class="text-muted">O pacote <code>@testcontainers/postgresql</code> sobe <code>postgres:16-alpine</code> num container descartável, devolve a URL de conexão e derruba o container no fim. Junto sobe o Ryuk, que remove o container mesmo se o teste quebrar no meio. O Codespace já vem com Docker na imagem padrão, então o teste roda sem nenhuma configuração extra.</p>
 <pre class="bg-dark text-info p-3 rounded small">npm install pg
 npm install -D @testcontainers/postgresql
@@ -308,7 +308,7 @@ afterEach(async () =&gt; {
 <ul class="text-muted mb-0"><li><code>npm run test:int</code> no seu Codespace sobe o postgres e passa.</li><li>Você aponta uma restrição no DER e mostra o teste que a reprova.</li><li>Nenhum SQL em <code>src/</code> é montado por concatenação.</li><li>O <code>git log</code> é linear, com commits <code>feat(banco)</code> e <code>test(integracao)</code>.</li></ul>
 </section>
 
-<div class="text-center"><a href="../slide_aula10-integracao-banco.html" class="btn btn-outline-danger rounded-pill me-2"><i class="fas fa-desktop me-1" aria-hidden="true"></i> Ver slides</a><a href="../../home_qualidade_2027_1.html" class="btn btn-outline-secondary rounded-pill"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar</a></div>
+<div class="text-center"><a href="../slide_aula09-integracao-banco.html" class="btn btn-outline-danger rounded-pill me-2"><i class="fas fa-desktop me-1" aria-hidden="true"></i> Ver slides</a><a href="../../home_qualidade_2027_1.html" class="btn btn-outline-secondary rounded-pill"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar</a></div>
 
 </div></div></main>
 <footer class="bg-light text-dark py-4 mt-5"><div class="container text-center"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac" height="25" class="mb-2 opacity-75"><p class="small text-muted mb-0">&copy; 2026 Senac, Hub de Aulas do Professor Afonso.</p></div></footer>

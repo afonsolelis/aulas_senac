@@ -78,9 +78,10 @@
             <table class="table table-sm align-middle bg-white shadow-sm mb-0 fs-6">
               <thead class="table-light"><tr><th>Bloco</th><th>Semanas</th><th>Avaliação</th></tr></thead>
               <tbody>
-                <tr><td>Aulas 01 a 05 (conteúdo)</td><td>4 a 9</td><td>Trabalho 1, entregue na semana 10, com prova oral nas semanas 11, 12 e 13</td></tr>
-                <tr><td>Aulas 10 a 12 (conteúdo)</td><td>14 a 16</td><td>Trabalho 2, entregue na semana 17, com prova oral nas semanas 18, 19 e 20</td></tr>
-                <tr><td>Revisão e recuperação</td><td>21 e 22</td><td>Revisão geral e prova de recuperação</td></tr>
+                <tr><td>Aulas 01 a 05 (conteúdo)</td><td>4 a 9</td><td>Trabalho 1, entregue na semana 10, com prova oral nas semanas 11 e 12</td></tr>
+                <tr><td>Aulas 09 a 11 (conteúdo)</td><td>13 a 15</td><td>Trabalho 2, entregue na semana 16, com prova oral nas semanas 17 e 18</td></tr>
+                <tr><td>Revisão e recuperação</td><td>19 e 20</td><td>Revisão geral e prova de recuperação</td></tr>
+                <tr><td>Acompanhamento</td><td>21 e 22</td><td>Atendimento individual, sem conteúdo novo</td></tr>
               </tbody>
             </table>
           </div>
@@ -311,7 +312,7 @@ docs: descreve requisitos de qualidade</pre>
               <div class="roteiro-lab">
                 <div class="rl obj"><b>Objetivo</b>Transformar características da ISO/IEC 25010 em requisitos que um teste consegue reprovar.</div>
                 <div class="rl"><b>Faça</b>1. Abra <code>docs/qualidade.md</code> e compare as linhas vagas com as mensuráveis.<br>2. Rode o prompt no agente e leia o que ele propôs.<br>3. Rode a checagem de requisitos vagos.</div>
-                <div class="rl obs"><b>Observe</b>"O sistema deve ser rápido" não tem número, então nenhum teste falha por ele. "p95 abaixo de 300 ms com 50 usuários" vira um teste de carga na Aula 12.</div>
+                <div class="rl obs"><b>Observe</b>"O sistema deve ser rápido" não tem número, então nenhum teste falha por ele. "p95 abaixo de 300 ms com 50 usuários" vira um teste de carga na Aula 11.</div>
                 <div class="rl conc"><b>Conclusão</b>Um requisito de qualidade tem característica, métrica, meta e a técnica que vai medi-lo.</div>
               </div>
             </div>
@@ -753,10 +754,10 @@ Labs.flow('#flow-semestre', {
     { id: 'tdd', x: 550, y: 90, label: 'TDD', sub: 'Aula 04 · node:test' },
     { id: 'ci', x: 800, y: 90, label: 'Cobertura e CI', sub: 'Aula 05 · gate', k: 'green' },
     { id: 't1', x: 800, y: 210, label: 'Trabalho 1', sub: 'semana 10', k: 'purple' },
-    { id: 'db', x: 110, y: 330, label: 'Banco real', sub: 'Aula 10 · integração' },
-    { id: 'dbl', x: 330, y: 330, label: 'Dublês e ViaCEP', sub: 'Aula 11' },
-    { id: 'bdd', x: 550, y: 330, label: 'BDD e carga', sub: 'Aula 12 · cucumber, k6' },
-    { id: 't2', x: 800, y: 330, label: 'Trabalho 2', sub: 'semana 17', k: 'purple' }
+    { id: 'db', x: 110, y: 330, label: 'Banco real', sub: 'Aula 09 · integração' },
+    { id: 'dbl', x: 330, y: 330, label: 'Dublês e ViaCEP', sub: 'Aula 10' },
+    { id: 'bdd', x: 550, y: 330, label: 'BDD e carga', sub: 'Aula 11 · cucumber, k6' },
+    { id: 't2', x: 800, y: 330, label: 'Trabalho 2', sub: 'semana 16', k: 'purple' }
   ],
   links: [ { from: 'spec', to: 'caixa' }, { from: 'caixa', to: 'tdd' }, { from: 'tdd', to: 'ci' }, { from: 'ci', to: 't1' }, { from: 't1', to: 'db', curve: 40, dashed: true, label: 'o mesmo repositório continua' }, { from: 'db', to: 'dbl' }, { from: 'dbl', to: 'bdd' }, { from: 'bdd', to: 't2' } ],
   steps: [

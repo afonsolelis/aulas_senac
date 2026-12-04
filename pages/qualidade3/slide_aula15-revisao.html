@@ -5,7 +5,7 @@
     <link rel="icon" type="image/png" href="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="keywords" content="revisão, ISO/IEC 25010, SDD, caixa preta, caixa branca, complexidade ciclomática, TDD, cobertura, ESLint, CI, Testcontainers, dublês, ViaCEP, BDD, k6, trunk-based, GitHub Copilot, opencode" />
-    <title>Aula 17 - Revisão geral</title>
+    <title>Aula 15 - Revisão geral</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
     <link rel="stylesheet" href="../../css/style.css" />
@@ -22,9 +22,9 @@
         <div class="glass-cover text-center">
           <img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac Logo" height="80" class="mb-3" />
           <h5 class="text-uppercase text-secondary fw-bold">Qualidade de Software · 2027.1</h5>
-          <h1 class="display-5 fw-bold text-dark">Aula 17: Revisão geral</h1>
+          <h1 class="display-5 fw-bold text-dark">Aula 15: Revisão geral</h1>
           <p class="fs-4 text-secondary">Os dez temas do semestre, cada um com síntese, laboratório curto e questões no estilo da prova oral</p>
-          <span class="badge bg-danger px-3 py-2 rounded-pill">Semana 21 · 24/05 a 28/05</span>
+          <span class="badge bg-danger px-3 py-2 rounded-pill">Semana 19 · 10/05 a 14/05</span>
           <div class="slide-keywords d-none" aria-hidden="true"><span class="keyword">Revisão</span><span class="keyword">ISO/IEC 25010</span><span class="keyword">TDD</span><span class="keyword">BDD</span><span class="keyword">k6</span></div>
         </div>
       </div>
@@ -85,10 +85,10 @@
               <thead class="table-light"><tr><th>Aula</th><th>O que o agente fez</th><th>Como foi pego</th></tr></thead>
               <tbody>
                 <tr><td>01</td><td>Trocou <code>node --test</code> por jest</td><td><code>grep jest package.json</code></td></tr>
-                <tr><td>12</td><td>Pacotes de teste em <code>dependencies</code></td><td><code>git diff package.json</code></td></tr>
-                <tr><td>12</td><td>Resumo sem citar um passo indefinido</td><td><code>npm run bdd</code></td></tr>
-                <tr><td>12</td><td>Ofereceu mudar o exemplo para <code>-150</code></td><td>permissão negada</td></tr>
-                <tr><td>12</td><td>Threshold de 500 ms com meta de 300 ms</td><td><code>grep</code> nos dois arquivos</td></tr>
+                <tr><td>11</td><td>Pacotes de teste em <code>dependencies</code></td><td><code>git diff package.json</code></td></tr>
+                <tr><td>11</td><td>Resumo sem citar um passo indefinido</td><td><code>npm run bdd</code></td></tr>
+                <tr><td>11</td><td>Ofereceu mudar o exemplo para <code>-150</code></td><td>permissão negada</td></tr>
+                <tr><td>11</td><td>Threshold de 500 ms com meta de 300 ms</td><td><code>grep</code> nos dois arquivos</td></tr>
               </tbody>
             </table>
           </div>
@@ -286,7 +286,7 @@ e19c6a8 test(multa): cobre o teto de 3000 centavos com 21 dias de atraso</pre>
       <!-- 18. Tema 7: Banco real -->
       <div class="slide" id="slide-18">
         <div class="slide-content">
-          <div class="d-flex justify-content-center gap-2 mb-2"><span class="badge bg-danger">Tema 7 de 10</span><span class="badge bg-light text-dark border">Aula 10</span></div>
+          <div class="d-flex justify-content-center gap-2 mb-2"><span class="badge bg-danger">Tema 7 de 10</span><span class="badge bg-light text-dark border">Aula 09</span></div>
           <h2 class="display-6 fw-bold text-center mb-3">Integração com banco real e migrações</h2>
           <div class="row g-3 text-start">
             <div class="col-md-4"><div class="card border-0 shadow-sm p-3 h-100"><h3 class="h6 fw-bold">Ideia central</h3><p class="small mb-0">O teste de integração roda contra um PostgreSQL 16 de verdade, num container, para pegar SQL errado, restrição e tipo que um mock do <code>pg</code> aceitaria.</p></div></div>
@@ -316,7 +316,7 @@ e19c6a8 test(multa): cobre o teto de 3000 centavos com 21 dias de atraso</pre>
       <!-- 20. Tema 8: Dublês e ViaCEP -->
       <div class="slide" id="slide-20">
         <div class="slide-content">
-          <div class="d-flex justify-content-center gap-2 mb-2"><span class="badge bg-danger">Tema 8 de 10</span><span class="badge bg-light text-dark border">Aula 11</span></div>
+          <div class="d-flex justify-content-center gap-2 mb-2"><span class="badge bg-danger">Tema 8 de 10</span><span class="badge bg-light text-dark border">Aula 10</span></div>
           <h2 class="display-6 fw-bold text-center mb-3">Dublês de teste e ViaCEP</h2>
           <div class="table-responsive">
             <table class="table table-sm align-middle bg-white shadow-sm mb-0 small text-start">
@@ -354,7 +354,7 @@ e19c6a8 test(multa): cobre o teto de 3000 centavos com 21 dias de atraso</pre>
       <!-- 22. Tema 9: BDD e carga -->
       <div class="slide" id="slide-22">
         <div class="slide-content">
-          <div class="d-flex justify-content-center gap-2 mb-2"><span class="badge bg-danger">Tema 9 de 10</span><span class="badge bg-light text-dark border">Aula 12</span></div>
+          <div class="d-flex justify-content-center gap-2 mb-2"><span class="badge bg-danger">Tema 9 de 10</span><span class="badge bg-light text-dark border">Aula 11</span></div>
           <h2 class="display-6 fw-bold text-center mb-3">BDD e testes de carga</h2>
           <div class="row g-3 text-start">
             <div class="col-md-6"><div class="card border-0 shadow-sm p-3 h-100"><h3 class="h6 fw-bold">BDD com cucumber-js</h3><ul class="small mb-0"><li>Critério de aceite vira cenário em Gherkin (<code># language: pt</code>).</li><li>Step definitions chamam a API com supertest; um World por cenário.</li><li>Esquema do Cenário com Exemplos para valores-limite; <code>@wip</code> fora do perfil padrão.</li></ul></div></div>
@@ -472,7 +472,7 @@ e19c6a8 test(multa): cobre o teto de 3000 centavos com 21 dias de atraso</pre>
       <!-- 30. Recuperação -->
       <div class="slide" id="slide-30">
         <div class="slide-content text-center">
-          <span class="badge bg-success fs-6 mb-3 px-4 py-2 rounded-pill">Semana 22</span>
+          <span class="badge bg-success fs-6 mb-3 px-4 py-2 rounded-pill">Semana 20</span>
           <h2 class="display-6 fw-bold mb-3">Como será a recuperação</h2>
           <div class="card border-0 shadow-sm p-4 text-start">
             <ul class="fs-5 mb-0">
@@ -501,8 +501,8 @@ e19c6a8 test(multa): cobre o teto de 3000 centavos com 21 dias de atraso</pre>
         <div class="progress mx-3" style="width: 100px; height: 6px"><div id="progressBar" class="progress-bar bg-dark" role="progressbar" style="width: 0%"></div></div>
         <span id="slideCounter" class="small text-muted fw-semibold me-2">1 / 31</span><button id="nextBtn" class="ms-2" aria-label="Próximo slide"><i class="fas fa-chevron-right" aria-hidden="true"></i></button><button id="fullscreenBtn" class="ms-2" aria-label="Alternar tela cheia"><i class="fas fa-expand" aria-hidden="true"></i></button>
       </div>
-      <div class="text-center text-muted small d-none d-md-block">Qualidade · Revisão geral · Semana 21</div>
-      <a href="material/material_aula17-revisao.html" class="btn btn-outline-primary btn-sm rounded-pill"><i class="fas fa-book me-1" aria-hidden="true"></i> Ver material escrito</a><a href="../../index.html"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac" height="30" class="opacity-75" /></a>
+      <div class="text-center text-muted small d-none d-md-block">Qualidade · Revisão geral · Semana 19</div>
+      <a href="material/material_aula15-revisao.html" class="btn btn-outline-primary btn-sm rounded-pill"><i class="fas fa-book me-1" aria-hidden="true"></i> Ver material escrito</a><a href="../../index.html"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac" height="30" class="opacity-75" /></a>
     </footer>
 
     <script src="../../js/labs.js"></script>
@@ -539,15 +539,15 @@ Labs.flow('#flow-semestre', {
     { id: 'tdd', x: 700, y: 80, label: 'TDD', sub: 'Aula 04 · node:test' },
     { id: 'ci', x: 900, y: 80, label: 'Cobertura e CI', sub: 'Aula 05 · gate', k: 'green' },
     { id: 't1', x: 900, y: 210, label: 'Trabalho 1', sub: 'semana 10', k: 'purple' },
-    { id: 'db', x: 700, y: 340, label: 'Banco real', sub: 'Aula 10 · Testcontainers' },
-    { id: 'dbl', x: 500, y: 340, label: 'Dublês', sub: 'Aula 11 · ViaCEP' },
-    { id: 'bdd', x: 300, y: 340, label: 'BDD e carga', sub: 'Aula 12 · cucumber, k6' },
-    { id: 't2', x: 100, y: 340, label: 'Trabalho 2', sub: 'semana 17', k: 'purple' },
+    { id: 'db', x: 700, y: 340, label: 'Banco real', sub: 'Aula 09 · Testcontainers' },
+    { id: 'dbl', x: 500, y: 340, label: 'Dublês', sub: 'Aula 10 · ViaCEP' },
+    { id: 'bdd', x: 300, y: 340, label: 'BDD e carga', sub: 'Aula 11 · cucumber, k6' },
+    { id: 't2', x: 100, y: 340, label: 'Trabalho 2', sub: 'semana 16', k: 'purple' },
     { id: 'git', x: 400, y: 210, w: 300, label: 'Git trunk-based e opencode', sub: 'todas as aulas', k: 'blue' }
   ],
   links: [ { from: 'iso', to: 'sdd' }, { from: 'sdd', to: 'cx' }, { from: 'cx', to: 'tdd' }, { from: 'tdd', to: 'ci' }, { from: 'ci', to: 't1' }, { from: 't1', to: 'db', dashed: true }, { from: 'db', to: 'dbl' }, { from: 'dbl', to: 'bdd' }, { from: 'bdd', to: 't2' }, { from: 'iso', to: 'bdd', dashed: true, curve: -60, label: 'meta de desempenho vira threshold' } ],
   steps: [
-    { title: 'Definir o que é qualidade', text: 'A Aula 01 escreve <code>docs/qualidade.md</code>: característica, métrica, meta e técnica. A meta de desempenho reaparece no k6 da Aula 12.', on: ['iso', 'bdd'], links: [['iso', 'bdd', 'amber']] },
+    { title: 'Definir o que é qualidade', text: 'A Aula 01 escreve <code>docs/qualidade.md</code>: característica, métrica, meta e técnica. A meta de desempenho reaparece no k6 da Aula 11.', on: ['iso', 'bdd'], links: [['iso', 'bdd', 'amber']] },
     { title: 'Especificar e escolher casos', text: 'A spec da Aula 02 dá os critérios de aceite; caixa preta e caixa branca escolhem quais testes escrever.', on: ['sdd', 'cx'], links: [['iso', 'sdd'], ['sdd', 'cx']] },
     { title: 'Escrever e travar', text: 'TDD com node:test e um gate no CI com cobertura de ramos e ESLint. Fecha o Trabalho 1.', on: ['tdd', 'ci', 't1'], links: [['cx', 'tdd'], ['tdd', 'ci'], ['ci', 't1', 'purple']] },
     { title: 'Sair da unidade', text: 'O mesmo repositório ganha PostgreSQL em container, ViaCEP isolada por dublê, cenários BDD e carga com thresholds. Fecha o Trabalho 2.', on: ['db', 'dbl', 'bdd', 't2'], links: [['t1', 'db', 'purple'], ['db', 'dbl'], ['dbl', 'bdd'], ['bdd', 't2', 'purple']] },

@@ -5,7 +5,7 @@
 <link rel="icon" type="image/png" href="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BDD e testes de carga - Material</title>
-<meta name="description" content="Material da Aula 12 de Qualidade de Software 2027.1: BDD com Gherkin em português, cucumber-js e supertest, testes de carga com k6, métricas e thresholds.">
+<meta name="description" content="Material da Aula 11 de Qualidade de Software 2027.1: BDD com Gherkin em português, cucumber-js e supertest, testes de carga com k6, métricas e thresholds.">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 <link rel="stylesheet" href="../../../css/style.css">
@@ -13,14 +13,14 @@
 <body>
 <nav class="navbar navbar-expand-lg navbar-light bg-light sticky-top shadow-sm"><div class="container"><a class="navbar-brand d-flex align-items-center" href="../../../index.html"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac Logo" class="me-2" style="height:40px"><span class="fw-bold text-dark">Hub de Aulas</span></a><div class="collapse navbar-collapse"><ul class="navbar-nav ms-auto"><li class="nav-item"><a class="nav-link" href="../../home_qualidade_2027_1.html">Qualidade 2027.1</a></li></ul></div></div></nav>
 
-<header class="hero-section bg-quality d-flex align-items-center py-3" style="min-height:12vh"><div class="container"><a href="../../home_qualidade_2027_1.html" class="btn btn-sm btn-outline-light rounded-pill mb-2"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar para Qualidade 2027.1</a><div><span class="badge bg-white text-danger mb-1">Aula 12 &middot; Semana 16 &middot; 19/04 a 23/04</span><h1 class="h3 fw-bold text-white mb-0">BDD e testes de carga</h1></div></div></header>
+<header class="hero-section bg-quality d-flex align-items-center py-3" style="min-height:12vh"><div class="container"><a href="../../home_qualidade_2027_1.html" class="btn btn-sm btn-outline-light rounded-pill mb-2"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar para Qualidade 2027.1</a><div><span class="badge bg-white text-danger mb-1">Aula 11 &middot; Semana 15 &middot; 12/04 a 16/04</span><h1 class="h3 fw-bold text-white mb-0">BDD e testes de carga</h1></div></div></header>
 
 <main class="container py-5"><div class="row"><div class="col-lg-9 mx-auto">
 
 <section class="glass-card p-4 p-md-5 mb-4">
 <h2 class="h3 fw-bold">Objetivo da aula</h2>
 <p class="lead text-muted">Sair da aula com cenários BDD em português, nascidos dos critérios de aceite da sua spec e executados pela API com cucumber-js, e com um teste de carga no k6 que reprova quando a meta de desempenho do <code>docs/qualidade.md</code> não é cumprida.</p>
-<p class="text-muted mb-0">É a última aula de conteúdo antes da entrega do Trabalho 2, na semana 17. Como nas aulas anteriores, o código das demonstrações é gerado pelo agente a partir de um prompt, e cada laboratório mostra o que o aluno confere antes de aceitar: o diff, a execução dos cenários e o resumo do k6. O professor demonstra no repositório <code>biblioteca-campus</code>; você aplica no seu <code>organizacao-recursos</code>.</p>
+<p class="text-muted mb-0">É a última aula de conteúdo antes da entrega do Trabalho 2, na semana 16. Como nas aulas anteriores, o código das demonstrações é gerado pelo agente a partir de um prompt, e cada laboratório mostra o que o aluno confere antes de aceitar: o diff, a execução dos cenários e o resumo do k6. O professor demonstra no repositório <code>biblioteca-campus</code>; você aplica no seu <code>organizacao-recursos</code>.</p>
 <p class="small text-muted mt-3 mb-0">Os prompts desta página servem para o chat do GitHub Copilot no modo Agent, o agente padrão da disciplina, e também para o opencode (<code>opencode run "..."</code>). Os comandos <code>opencode run</code> que aparecem nos exemplos equivalem a colar o mesmo pedido no chat do Copilot.</p>
 </section>
 
@@ -131,7 +131,7 @@ export const wip = {
 
 <section class="glass-card p-4 p-md-5 mb-4">
 <h2 class="h3 fw-bold">4. World e step definitions com supertest</h2>
-<p class="text-muted">O cucumber-js cria um objeto World novo para cada cenário, e ele é o <code>this</code> de todos os passos daquele cenário. Por isso o estado não vaza: o empréstimo criado num cenário não existe no seguinte. O World da demonstração monta o app Express com o repositório em memória e um relógio fixo, injetados como os dublês da Aula 11, e o supertest faz a requisição direto no app, sem abrir porta.</p>
+<p class="text-muted">O cucumber-js cria um objeto World novo para cada cenário, e ele é o <code>this</code> de todos os passos daquele cenário. Por isso o estado não vaza: o empréstimo criado num cenário não existe no seguinte. O World da demonstração monta o app Express com o repositório em memória e um relógio fixo, injetados como os dublês da Aula 10, e o supertest faz a requisição direto no app, sem abrir porta.</p>
 <pre class="bg-dark text-info p-3 rounded small">// features/support/world.js
 import { setWorldConstructor, World } from '@cucumber/cucumber';
 import request from 'supertest';
@@ -358,7 +358,7 @@ running (1m45.0s), 00/50 VUs, 3590 complete and 0 interrupted iterations
 
 <section class="glass-card p-4 p-md-5 mb-4">
 <h2 class="h3 fw-bold">14. Checklist do Trabalho 2</h2>
-<p class="text-muted">A entrega é na semana 17, com prova oral nas semanas 18, 19 e 20. A lista abaixo serve para conferir o repositório antes de entregar; o enunciado oficial está em <a href="../trabalho-2.html">Trabalho 2</a>, e se houver diferença vale o enunciado.</p>
+<p class="text-muted">A entrega é na semana 16, com prova oral nas semanas 17 e 18. A lista abaixo serve para conferir o repositório antes de entregar; o enunciado oficial está em <a href="../trabalho-2.html">Trabalho 2</a>, e se houver diferença vale o enunciado.</p>
 <ul class="text-muted mb-0">
 <li>PostgreSQL com migrações versionadas e teste de integração com <code>@testcontainers/postgresql</code>.</li>
 <li>ViaCEP isolada por dublê nos testes de unidade, com um teste para a ViaCEP fora do ar.</li>
@@ -378,7 +378,7 @@ running (1m45.0s), 00/50 VUs, 3590 complete and 0 interrupted iterations
 <ul class="text-muted mb-0"><li><code>npm run bdd</code> passa e cada cenário cita um critério de aceite.</li><li><code>npm run carga</code> mostra os thresholds, e a meta bate com o <code>docs/qualidade.md</code>.</li><li>Você explica o que é p95 com um número do seu próprio resumo do k6.</li></ul>
 </section>
 
-<div class="text-center"><a href="../slide_aula12-bdd-carga.html" class="btn btn-outline-danger rounded-pill me-2"><i class="fas fa-desktop me-1" aria-hidden="true"></i> Ver slides</a><a href="../../home_qualidade_2027_1.html" class="btn btn-outline-secondary rounded-pill"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar</a></div>
+<div class="text-center"><a href="../slide_aula11-bdd-carga.html" class="btn btn-outline-danger rounded-pill me-2"><i class="fas fa-desktop me-1" aria-hidden="true"></i> Ver slides</a><a href="../../home_qualidade_2027_1.html" class="btn btn-outline-secondary rounded-pill"><i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Voltar</a></div>
 
 </div></div></main>
 <footer class="bg-light text-dark py-4 mt-5"><div class="container text-center"><img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac" height="25" class="mb-2 opacity-75"><p class="small text-muted mb-0">&copy; 2026 Senac, Hub de Aulas do Professor Afonso.</p></div></footer>
