@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/png" href="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Painel de TCCs - Hub de Aulas</title>
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+  <a href="#painel" class="skip-to-content">Pular para o conteúdo</a>
+
+  <!-- Navbar (Light for Black Logo) -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-light sticky-top shadow-sm">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center" href="../index.html">
+        <img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac Logo"
+          class="me-2">
+        <span class="fw-bold text-dark">Hub de Aulas</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+        aria-label="Abrir menu de navegação">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="../index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link active" aria-current="page" href="painel_tccs.html">Painel de TCCs</a></li>
+          <li class="nav-item"><a class="nav-link" href="professor.html">Professor</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <header class="hero-section py-4 text-center">
+    <div class="container">
+      <a href="../index.html" class="btn btn-sm btn-outline-light rounded-pill mb-3">
+        <i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Semestres
+      </a>
+      <h1 class="h2 fw-bold mb-1">Painel de TCCs</h1>
+      <p class="mb-0">Ciência da Computação</p>
+    </div>
+  </header>
+
+  <main id="painel" class="py-5">
+    <div class="container" style="max-width: 860px;">
+
+      <!-- Autenticação: o painel só aparece depois do login (credencial em js/painel-tccs-env.js) -->
+      <section id="painel-login" class="card shadow-sm mx-auto" style="max-width: 420px;" hidden>
+        <div class="card-body p-4">
+          <h2 class="h5 fw-bold mb-3"><i class="fas fa-lock me-2" aria-hidden="true"></i>Acesso ao painel</h2>
+          <form id="painel-login-form" novalidate>
+            <div class="mb-3">
+              <label for="painel-usuario" class="form-label">Usuário</label>
+              <input type="text" class="form-control" id="painel-usuario" autocomplete="username" required>
+            </div>
+            <div class="mb-3">
+              <label for="painel-senha" class="form-label">Senha</label>
+              <input type="password" class="form-control" id="painel-senha" autocomplete="current-password" required>
+            </div>
+            <p id="painel-login-erro" class="small text-danger" role="alert" hidden>Usuário ou senha incorretos.</p>
+            <button type="submit" class="btn btn-dark w-100">Entrar</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Sanfona por ano.semestre: cada período novo entra como mais um .accordion-item -->
+      <section id="painel-conteudo" hidden>
+        <div class="d-flex justify-content-end mb-3">
+          <button type="button" id="painel-sair" class="btn btn-sm btn-outline-secondary rounded-pill">
+            <i class="fas fa-right-from-bracket me-1" aria-hidden="true"></i> Sair
+          </button>
+        </div>
+        <div class="accordion shadow-sm" id="painelTccs">
+
+          <!-- 2027.1 - TCC1 -->
+          <div class="accordion-item">
+            <h2 class="accordion-header" id="painel-2027-1-titulo">
+              <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse"
+                data-bs-target="#painel-2027-1" aria-expanded="false" aria-controls="painel-2027-1">
+                <i class="fas fa-graduation-cap me-2" aria-hidden="true"></i> 2027.1 - TCC1
+              </button>
+            </h2>
+            <div id="painel-2027-1" class="accordion-collapse collapse" aria-labelledby="painel-2027-1-titulo"
+              data-bs-parent="#painelTccs">
+              <div class="accordion-body">
+                <p class="small text-muted mb-0">Em preparação.</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <noscript>
+        <p class="text-center text-muted">Ative o JavaScript para acessar o painel.</p>
+      </noscript>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-light text-dark py-4 mt-5">
+    <div class="container text-center">
+      <img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac"
+        height="25" class="mb-2 opacity-75">
+      <p class="small text-muted mb-0">&copy; 2026 Senac, Hub de Aulas do Professor Afonso.</p>
+    </div>
+  </footer>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/painel-tccs-env.js"></script>
+  <script>
+    (function () {
+      var CHAVE = 'painel-tccs-autenticado';
+      var env = window.PAINEL_TCCS_ENV || {};
+      var login = document.getElementById('painel-login');
+      var conteudo = document.getElementById('painel-conteudo');
+      var form = document.getElementById('painel-login-form');
+      var erro = document.getElementById('painel-login-erro');
+
+      function mostrar() {
+        var dentro = sessionStorage.getItem(CHAVE) === '1';
+        login.hidden = dentro;
+        conteudo.hidden = !dentro;
+        if (!dentro) document.getElementById('painel-usuario').focus();
+      }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var usuario = document.getElementById('painel-usuario').value.trim();
+        var senha = document.getElementById('painel-senha').value;
+        if (env.usuario && usuario === env.usuario && senha === env.senha) {
+          sessionStorage.setItem(CHAVE, '1');
+          erro.hidden = true;
+          form.reset();
+          mostrar();
+        } else {
+          erro.hidden = false;
+          document.getElementById('painel-senha').select();
+        }
+      });
+
+      document.getElementById('painel-sair').addEventListener('click', function () {
+        sessionStorage.removeItem(CHAVE);
+        mostrar();
+      });
+
+      mostrar();
+    })();
+  </script>
+<script src="../js/avisos.js" defer></script>
+</body>
+
+</html>

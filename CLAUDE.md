@@ -223,6 +223,15 @@ separado por **edição** (`<body data-edicao="tcc1-2027-1">`) para o TCC2 de 20
 - PDFs em `hubtcc_arquivos`, **não** em `hubdeposito_arquivos`: a limpeza do TCC2 apagaria. Baldes no
   `js/api_aulas.js`: `hub-tcc2-depositos` e `hub-tcc`.
 
+## Painel de TCCs
+
+`pages/painel_tccs.html`, aberto pelo botão **Painel de TCCs** no header do `index.html`. Sanfona
+(accordion do Bootstrap) com um item por ano.semestre; hoje só `2027.1 - TCC1`, ainda sem conteúdo.
+
+- **Login estático:** usuário e senha em `js/painel-tccs-env.js` (o "env" de um site sem build), conferidos
+  no navegador e lembrados em `sessionStorage`. O arquivo é público, então isso é só porta de entrada.
+  Antes de pôr nota, parecer ou dado de aluno no painel, troque por login no PostgREST (como `avisos_login`).
+
 ## Quadro de avisos
 
 Botão flutuante (sino) em **todas** as páginas: `js/avisos.js`, carregado por uma tag
