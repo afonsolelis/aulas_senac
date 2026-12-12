@@ -223,14 +223,23 @@ separado por **edição** (`<body data-edicao="tcc1-2027-1">`) para o TCC2 de 20
 - PDFs em `hubtcc_arquivos`, **não** em `hubdeposito_arquivos`: a limpeza do TCC2 apagaria. Baldes no
   `js/api_aulas.js`: `hub-tcc2-depositos` e `hub-tcc`.
 
-## Painel de TCCs
+## Painel de TCCs (`paineltcc_*`)
 
 `pages/painel_tccs.html`, aberto pelo botão **Painel de TCCs** no header do `index.html`. Sanfona
-(accordion do Bootstrap) com um item por ano.semestre; hoje só `2027.1 - TCC1`, ainda sem conteúdo.
+(accordion do Bootstrap) com um item por ano.semestre; hoje só `2027.1 - TCC1`. Cada item tem um
+`<div class="painel-periodo" data-periodo="2027-1">`, que `js/painel-tccs.js` preenche com os botões
+de cadastrar e as listas (editar, excluir) de **alunos**, **projetos** e **professores orientadores**.
 
-- **Login estático:** usuário e senha em `js/painel-tccs-env.js` (o "env" de um site sem build), conferidos
-  no navegador e lembrados em `sessionStorage`. O arquivo é público, então isso é só porta de entrada.
-  Antes de pôr nota, parecer ou dado de aluno no painel, troque por login no PostgREST (como `avisos_login`).
+- **Banco:** `postgrest/paineltcc.sql` (idempotente, sem `drop`). `paineltcc_periodos`, `_alunos`,
+  `_professores`, `_projetos` (orientador opcional) e `_projeto_alunos`; um aluno entra em no máximo um
+  projeto e um projeto tem até `max_alunos` (3) do período. Período novo: `insert` em
+  `paineltcc_periodos` e mais um `.accordion-item` com o `data-periodo` do slug.
+- **Login no servidor:** `paineltcc_login` confere usuário e senha (hash salgado, 5 erros bloqueiam por
+  15 min) e devolve um token de 12 h, guardado em `sessionStorage`; o banco guarda só o hash do token.
+  A senha não fica no JS nem em arquivo: a conta nasce de `postgrest/paineltcc-admin.sql`, com
+  `-v senha=...` no `psql`. Todas as outras RPCs exigem o token; nenhuma tabela é legível pela API.
+- É cadastro administrativo e **separado** do acompanhamento do TCC1 (`hubtcc_*`), que tem os próprios
+  professores e trabalhos, criados pela entrega dos alunos.
 
 ## Quadro de avisos
 

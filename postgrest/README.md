@@ -40,6 +40,12 @@ mesmo do `aulas_mackenzie`, em projeto separado.
   `hubtcc_subir_parte` e leitura em `GET /rpc/hubtcc_pdf?p_caminho=<edicao>/<uuid>.pdf`. Nova edição:
   `insert into hubtcc_edicoes (slug, titulo, max_integrantes) values (...)`.
 
+- O Painel de TCCs (`postgrest/paineltcc.sql`, prefixo `paineltcc_`) guarda alunos, projetos e professores
+  orientadores por período, lidos e gravados por `pages/painel_tccs.html`. Não depende de `hubtcc_` nem de
+  `hubbanca_`. Depois do schema, crie a conta de acesso com `postgrest/paineltcc-admin.sql`, passando a senha
+  na linha de comando: `psql ... -v ON_ERROR_STOP=1 -v senha='<senha>' -f postgrest/paineltcc-admin.sql`.
+  Rodar de novo troca a senha e encerra as sessões abertas.
+
 ## Aplicar SQL (seed de quiz ou TBL, ajuste de função)
 
 Os arquivos de `supabase/` continuam valendo como fonte das questões e das funções,
