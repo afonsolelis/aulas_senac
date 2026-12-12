@@ -26,7 +26,7 @@ aulas_senac/
 │   │   └── prova/                  # correção da prova escrita, uma página por turma
 │   └── tcc2/                       # slides + material/ de TCC2 (2026.2)
 │       └── entrega/                # depósito do PDF final, professor, coordenação e banca
-│   └── tcc1/acompanhamento/        # TCC1 2027.1: entrega, painel do aluno, professor, coordenação
+│   └── tcc1/entrega/               # TCC1 2027.1: formulários de entrega parcial e final
 ├── css/                            # style.css, slides.css, base-styles.css
 ├── js/standard_slides.js           # navegação prev/next/fullscreen/progress
 ├── config/
@@ -100,18 +100,17 @@ Na coordenação, **Alocar banca** gera para cada professor o link de `banca.htm
 
 O banco guarda só o hash dos tokens. Token de professor perdido se resolve com **Gerar novo token**, que invalida o anterior. O token da coordenação é trocado no banco com o comando do cabeçalho de `supabase/hubdeposito-coordenacao.sql` e não é versionado. SQL da banca: `postgrest/hubbanca.sql`.
 
-## Acompanhamento do TCC1 2027.1
+## TCC1 2027.1 e Painel de TCCs
 
-Em `pages/tcc1/acompanhamento/`, com banco em `postgrest/hubtcc.sql`:
+A partir de 2027.1 a disciplina só recebe as entregas; a gestão fica no Painel de TCCs. Banco em `postgrest/paineltcc.sql`:
 
 | Página | Quem usa | O que faz |
 |---|---|---|
-| `entrega.html` | aluno | entrega de acompanhamento (Semana 8): título, até três integrantes, orientador e primeira versão em PDF; devolve o token do painel |
-| `aluno.html` | aluno | orientador, andamento, considerações, liberação para a banca, considerações da banca, novas versões e avisos |
-| `professor.html` | orientador e banca | considerações com avaliação grave, esperado ou supera, liberação para a banca e considerações de banca |
-| `coordenacao.html` | coordenação | prazos, cadastro de professores, confirmação do orientador, banca e liberação das considerações ao aluno |
+| `pages/tcc1/entrega/parcial.html` | aluno | entrega parcial (Semana 8): escolhe o projeto, informa o nome e envia o PDF |
+| `pages/tcc1/entrega/final.html` | aluno | entrega final (Semana 26), no mesmo formato |
+| `pages/painel_tccs.html` | professor | cadastros de alunos, projetos e orientadores; orientação; bancas com data e horário sem conflito; abertura e prazo das entregas; PDFs recebidos |
 
-Os professores são cadastrados antes da entrega, porque a lista de orientadores do formulário vem do cadastro. Cada professor e cada trabalho têm um token próprio; o banco guarda só o hash, e a coordenação gera outro quando um se perde. O banco é separado por edição, então o TCC2 de 2027.2 usa as mesmas páginas trocando `data-edicao`.
+O painel pede login, conferido no banco. A conta é criada por `postgrest/paineltcc-admin.sql`, com a senha passada na linha de comando do `psql`. As páginas antigas de `pages/tcc1/acompanhamento/` foram removidas; `postgrest/hubtcc.sql` ficou como legado.
 
 `scripts/discord-*.js` são ferramentas locais de administração e envio de mensagens, com scripts `discord:check`, `discord:post`, `discord:channel` e `discord:welcome` no `package.json`. Consulte o cabeçalho de uso de cada arquivo antes de operar; não fazem parte dos testes nem executam no site. `discord:post` trata texto livre como mensagem, inclusive `--help`.
 

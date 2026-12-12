@@ -9,6 +9,17 @@
 --   paineltcc_projeto_alunos  vínculo projeto x aluno; um aluno entra em no máximo um
 --                             projeto (unique em aluno_id) e um projeto tem até
 --                             max_alunos do período (conferido em paineltcc_projeto_salvar)
+--   paineltcc_entregas        PDFs que os alunos enviam pelo formulário da disciplina:
+--                             tipo 'parcial' ou 'final', sempre ligados a um projeto;
+--                             cada envio é uma versão nova, nada é sobrescrito
+--   paineltcc_arquivos        o PDF em si (fechada para a API); paineltcc_partes guarda
+--                             as partes de 8 MB enquanto o envio não termina
+--   paineltcc_bancas          uma banca por projeto: data, início e fim. A data precisa cair
+--                             no período de bancas do semestre (bancas_inicio, bancas_fim e
+--                             bancas_dias em paineltcc_periodos, gravados por
+--                             paineltcc_bancas_config). paineltcc_banca_professores guarda os
+--                             avaliadores. No mesmo dia e horário um professor não pode estar
+--                             em duas bancas, contando o orientador (paineltcc_banca_conflito)
 --   paineltcc_admin           conta de acesso (hash salgado, bloqueio por tentativas)
 --   paineltcc_sessoes         sessões de 12 h; o banco guarda só o hash do token
 --
@@ -16,6 +27,11 @@
 -- usuário e senha para paineltcc_login e usa o token devolvido nas demais RPCs.
 -- A senha não fica no JavaScript nem neste arquivo: a conta é criada por
 -- postgrest/paineltcc-admin.sql.
+--
+-- Os formulários de entrega (pages/tcc1/entrega/) são públicos e não pedem token:
+-- paineltcc_formulario lista os projetos do período enquanto a entrega está aberta,
+-- paineltcc_subir_parte recebe o PDF e paineltcc_entregar registra a versão. Quem
+-- abre e fecha cada entrega é o painel (paineltcc_periodo_salvar).
 --
 -- Objetos NOVOS: prefixo paineltcc_. Não depende de hubtcc_ nem de hubbanca_.
 -- Idempotente e sem drop. Aplicar com psql -U postgres -d aulas -v ON_ERROR_STOP=1 -f.
@@ -70,6 +86,73 @@ create table if not exists public.paineltcc_projeto_alunos (
   constraint paineltcc_aluno_um_projeto unique (aluno_id)
 );
 
+-- Janela de cada entrega do período. Prazo nulo = sem data limite enquanto aberta.
+alter table public.paineltcc_periodos
+  add column if not exists parcial_aberta boolean not null default false,
+  add column if not exists parcial_prazo  timestamptz,
+  add column if not exists final_aberta   boolean not null default false,
+  add column if not exists final_prazo    timestamptz;
+
+-- Período das bancas: primeiro e último dia e os dias da semana em que há banca
+-- (1 = segunda ... 7 = domingo, como isodow). Nulo = ainda não configurado.
+alter table public.paineltcc_periodos
+  add column if not exists bancas_inicio date,
+  add column if not exists bancas_fim    date,
+  add column if not exists bancas_dias   smallint[];
+
+create table if not exists public.paineltcc_arquivos (
+  caminho    text primary key,
+  conteudo   bytea not null,
+  tamanho    bigint not null,
+  enviado_em timestamptz not null default now()
+);
+alter table public.paineltcc_arquivos alter column conteudo set storage external;
+
+create table if not exists public.paineltcc_partes (
+  caminho    text not null,
+  parte      int  not null,
+  conteudo   bytea not null,
+  enviado_em timestamptz not null default now(),
+  primary key (caminho, parte)
+);
+alter table public.paineltcc_partes alter column conteudo set storage external;
+
+create table if not exists public.paineltcc_entregas (
+  id           uuid primary key default gen_random_uuid(),
+  projeto_id   uuid not null references public.paineltcc_projetos(id) on delete cascade,
+  tipo         text not null check (tipo in ('parcial', 'final')),
+  arquivo      text not null unique references public.paineltcc_arquivos(caminho),
+  nome_arquivo text not null,
+  enviado_por  text not null check (char_length(btrim(enviado_por)) between 1 and 200),
+  enviado_em   timestamptz not null default now()
+);
+create index if not exists paineltcc_entregas_projeto on public.paineltcc_entregas (projeto_id, tipo, enviado_em desc);
+
+create table if not exists public.paineltcc_bancas (
+  id            uuid primary key default gen_random_uuid(),
+  projeto_id    uuid not null references public.paineltcc_projetos(id) on delete cascade,
+  data          date not null,
+  inicio        time not null,
+  fim           time not null,
+  criado_em     timestamptz not null default now(),
+  atualizado_em timestamptz,
+  constraint paineltcc_banca_por_projeto unique (projeto_id),
+  constraint paineltcc_banca_horario check (fim > inicio)
+);
+create index if not exists paineltcc_bancas_data on public.paineltcc_bancas (data, inicio);
+
+create table if not exists public.paineltcc_banca_professores (
+  banca_id     uuid not null references public.paineltcc_bancas(id) on delete cascade,
+  professor_id uuid not null references public.paineltcc_professores(id) on delete cascade,
+  primary key (banca_id, professor_id)
+);
+
+-- Tipo de retorno que o PostgREST entende como "corpo binário" (paineltcc_pdf).
+do $$ begin
+  create domain "*/*" as bytea;
+exception when duplicate_object then null;
+end $$;
+
 create table if not exists public.paineltcc_admin (
   usuario       text primary key,
   salt          text not null,
@@ -90,7 +173,9 @@ do $$
 declare t text;
 begin
   foreach t in array array['paineltcc_periodos','paineltcc_alunos','paineltcc_professores','paineltcc_projetos',
-                           'paineltcc_projeto_alunos','paineltcc_admin','paineltcc_sessoes'] loop
+                           'paineltcc_projeto_alunos','paineltcc_arquivos','paineltcc_partes','paineltcc_entregas',
+                           'paineltcc_bancas','paineltcc_banca_professores',
+                           'paineltcc_admin','paineltcc_sessoes'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
   end loop;
@@ -124,6 +209,38 @@ $$;
 create or replace function public.paineltcc_texto(p text)
 returns text language sql immutable as $$
   select nullif(btrim(regexp_replace(coalesce(p, ''), '\s+', ' ', 'g')), '')
+$$;
+
+-- Mensagem de conflito, ou nulo. Procura outra banca do período, na mesma data e com
+-- horário sobreposto, em que esteja alguém de p_pessoas, seja como avaliador, seja
+-- como orientador do projeto. p_ignorar é a banca que está sendo gravada.
+create or replace function public.paineltcc_banca_conflito(p_ignorar uuid, p_periodo text, p_data date,
+                                                           p_inicio time, p_fim time, p_pessoas uuid[])
+returns text
+language sql security definer stable set search_path = public, pg_temp as $$
+  select pr.nome || ' já está na banca de "' || p.titulo || '" (' || to_char(b.data, 'DD/MM') || ', '
+         || to_char(b.inicio, 'HH24:MI') || ' às ' || to_char(b.fim, 'HH24:MI') || ').'
+    from public.paineltcc_bancas b
+    join public.paineltcc_projetos p on p.id = b.projeto_id
+    join public.paineltcc_professores pr
+      on pr.id = any(p_pessoas)
+     and (pr.id = p.orientador_id
+          or exists (select 1 from public.paineltcc_banca_professores bp
+                      where bp.banca_id = b.id and bp.professor_id = pr.id))
+   where p.periodo = p_periodo
+     and b.data = p_data and b.inicio < p_fim and p_inicio < b.fim
+     and (p_ignorar is null or b.id <> p_ignorar)
+   order by b.inicio, pr.nome
+   limit 1
+$$;
+
+-- Trocar o orientador de um projeto que já tem banca marcada pode criar conflito.
+create or replace function public.paineltcc_orientador_conflito(p_projeto uuid, p_professor uuid)
+returns text
+language sql security definer stable set search_path = public, pg_temp as $$
+  select public.paineltcc_banca_conflito(b.id, p.periodo, b.data, b.inicio, b.fim, array[p_professor])
+    from public.paineltcc_bancas b join public.paineltcc_projetos p on p.id = b.projeto_id
+   where b.projeto_id = p_projeto
 $$;
 
 -- ---------------------------------------------------------------- sessão
@@ -191,7 +308,11 @@ begin
 
   return jsonb_build_object(
     'ok', true,
-    'periodo', jsonb_build_object('slug', per.slug, 'rotulo', per.rotulo, 'etapa', per.etapa, 'max_alunos', per.max_alunos),
+    'periodo', jsonb_build_object('slug', per.slug, 'rotulo', per.rotulo, 'etapa', per.etapa, 'max_alunos', per.max_alunos,
+                 'parcial_aberta', per.parcial_aberta, 'parcial_prazo', per.parcial_prazo,
+                 'final_aberta', per.final_aberta, 'final_prazo', per.final_prazo,
+                 'bancas_inicio', per.bancas_inicio, 'bancas_fim', per.bancas_fim,
+                 'bancas_dias', coalesce(to_jsonb(per.bancas_dias), '[]'::jsonb)),
     'alunos', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nome', nome, 'email', email) order by nome), '[]'::jsonb)
                  from paineltcc_alunos where periodo = per.slug),
     'professores', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nome', nome, 'email', email) order by nome), '[]'::jsonb)
@@ -199,9 +320,22 @@ begin
     'projetos', (select coalesce(jsonb_agg(jsonb_build_object(
                           'id', p.id, 'titulo', p.titulo, 'orientador', p.orientador_id,
                           'alunos', (select coalesce(jsonb_agg(pa.aluno_id), '[]'::jsonb)
-                                       from paineltcc_projeto_alunos pa where pa.projeto_id = p.id)
+                                       from paineltcc_projeto_alunos pa where pa.projeto_id = p.id),
+                          'entregas', (select coalesce(jsonb_agg(jsonb_build_object(
+                                                'id', e.id, 'tipo', e.tipo, 'arquivo', e.arquivo, 'nome_arquivo', e.nome_arquivo,
+                                                'enviado_por', e.enviado_por, 'enviado_em', e.enviado_em
+                                              ) order by e.enviado_em desc), '[]'::jsonb)
+                                         from paineltcc_entregas e where e.projeto_id = p.id)
                         ) order by p.titulo), '[]'::jsonb)
-                   from paineltcc_projetos p where p.periodo = per.slug)
+                   from paineltcc_projetos p where p.periodo = per.slug),
+    'bancas', (select coalesce(jsonb_agg(jsonb_build_object(
+                        'id', b.id, 'projeto', b.projeto_id, 'data', b.data,
+                        'inicio', to_char(b.inicio, 'HH24:MI'), 'fim', to_char(b.fim, 'HH24:MI'),
+                        'professores', (select coalesce(jsonb_agg(bp.professor_id), '[]'::jsonb)
+                                          from paineltcc_banca_professores bp where bp.banca_id = b.id)
+                      ) order by b.data, b.inicio, p.titulo), '[]'::jsonb)
+                 from paineltcc_bancas b join paineltcc_projetos p on p.id = b.projeto_id
+                where p.periodo = per.slug)
   );
 end $$;
 
@@ -275,6 +409,13 @@ begin
     return jsonb_build_object('ok', false, 'erro', 'Professor orientador não encontrado neste período.');
   end if;
 
+  if p_id is not null and p_orientador is not null then
+    v_ocupado := paineltcc_orientador_conflito(p_id, p_orientador);
+    if v_ocupado is not null then
+      return jsonb_build_object('ok', false, 'erro', v_ocupado);
+    end if;
+  end if;
+
   select a.nome into v_ocupado
     from paineltcc_projeto_alunos pa join paineltcc_alunos a on a.id = pa.aluno_id
    where pa.aluno_id = any(v_alunos) and (p_id is null or pa.projeto_id <> p_id)
@@ -294,6 +435,9 @@ begin
       return jsonb_build_object('ok', false, 'erro', 'Projeto não encontrado.');
     end if;
     delete from paineltcc_projeto_alunos where projeto_id = v_id and aluno_id <> all(v_alunos);
+    -- O orientador não fica também como avaliador da banca do próprio projeto.
+    delete from paineltcc_banca_professores bp using paineltcc_bancas b
+     where b.id = bp.banca_id and b.projeto_id = v_id and bp.professor_id = p_orientador;
   end if;
 
   insert into paineltcc_projeto_alunos (projeto_id, aluno_id)
@@ -307,7 +451,8 @@ exception when unique_violation then
 end $$;
 
 -- Exclusão definitiva. Aluno sai do projeto em que estava; projeto fica sem o
--- orientador excluído; excluir projeto solta os alunos.
+-- orientador excluído; excluir projeto solta os alunos e apaga a banca e as entregas dele
+-- (os PDFs órfãos saem na limpeza de paineltcc_subir_parte).
 create or replace function public.paineltcc_remover(p_token text, p_tipo text, p_id uuid)
 returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -319,6 +464,7 @@ begin
   if p_tipo = 'aluno' then delete from paineltcc_alunos where id = p_id;
   elsif p_tipo = 'professor' then delete from paineltcc_professores where id = p_id;
   elsif p_tipo = 'projeto' then delete from paineltcc_projetos where id = p_id;
+  elsif p_tipo = 'banca' then delete from paineltcc_bancas where id = p_id;
   else return jsonb_build_object('ok', false, 'erro', 'Tipo inválido.');
   end if;
   get diagnostics v_n = row_count;
@@ -328,12 +474,340 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- ---------------------------------------------------------------- painel de controle
+
+-- Liga (ou desliga, com p_professor nulo) o orientador de um projeto.
+create or replace function public.paineltcc_orientador_definir(p_token text, p_projeto uuid, p_professor uuid)
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_periodo text; v_conflito text;
+begin
+  if paineltcc_usuario(p_token) is null then
+    return jsonb_build_object('ok', false, 'sessao', false, 'erro', 'Sessão expirada. Entre de novo.');
+  end if;
+  select periodo into v_periodo from paineltcc_projetos where id = p_projeto;
+  if v_periodo is null then
+    return jsonb_build_object('ok', false, 'erro', 'Projeto não encontrado.');
+  end if;
+  if p_professor is not null then
+    if not exists (select 1 from paineltcc_professores where id = p_professor and periodo = v_periodo) then
+      return jsonb_build_object('ok', false, 'erro', 'Professor orientador não encontrado neste período.');
+    end if;
+    perform pg_advisory_xact_lock(hashtext('paineltcc_bancas:' || v_periodo));
+    v_conflito := paineltcc_orientador_conflito(p_projeto, p_professor);
+    if v_conflito is not null then
+      return jsonb_build_object('ok', false, 'erro', v_conflito);
+    end if;
+    delete from paineltcc_banca_professores bp using paineltcc_bancas b
+     where b.id = bp.banca_id and b.projeto_id = p_projeto and bp.professor_id = p_professor;
+  end if;
+  update paineltcc_projetos set orientador_id = p_professor, atualizado_em = now() where id = p_projeto;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Período das bancas do semestre: primeiro dia, último dia e dias da semana.
+-- É o que a aba de bancas pede antes de marcar a primeira banca.
+create or replace function public.paineltcc_bancas_config(p_token text, p_periodo text,
+                                                          p_inicio date, p_fim date, p_dias int[])
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_dias smallint[] := array(select distinct x::smallint from unnest(coalesce(p_dias, '{}')) x where x between 1 and 7 order by 1);
+        v_fora date;
+begin
+  if paineltcc_usuario(p_token) is null then
+    return jsonb_build_object('ok', false, 'sessao', false, 'erro', 'Sessão expirada. Entre de novo.');
+  end if;
+  if not exists (select 1 from paineltcc_periodos where slug = p_periodo) then
+    return jsonb_build_object('ok', false, 'erro', 'Período não cadastrado.');
+  end if;
+  if p_inicio is null or p_fim is null or p_fim < p_inicio then
+    return jsonb_build_object('ok', false, 'erro', 'Informe o primeiro e o último dia das bancas, nessa ordem.');
+  end if;
+  if p_fim - p_inicio > 120 then
+    return jsonb_build_object('ok', false, 'erro', 'O período das bancas não pode passar de 120 dias.');
+  end if;
+  if cardinality(v_dias) = 0 then
+    return jsonb_build_object('ok', false, 'erro', 'Marque ao menos um dia da semana.');
+  end if;
+  if not exists (select 1 from generate_series(p_inicio, p_fim, interval '1 day') d
+                  where extract(isodow from d)::smallint = any(v_dias)) then
+    return jsonb_build_object('ok', false, 'erro', 'Nenhum dos dias da semana marcados cai dentro do período.');
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('paineltcc_bancas:' || p_periodo));
+  select min(b.data) into v_fora
+    from paineltcc_bancas b join paineltcc_projetos p on p.id = b.projeto_id
+   where p.periodo = p_periodo
+     and (b.data not between p_inicio and p_fim or extract(isodow from b.data)::smallint <> all(v_dias));
+  if v_fora is not null then
+    return jsonb_build_object('ok', false, 'erro',
+      'Há banca marcada em ' || to_char(v_fora, 'DD/MM') || ', fora do novo período. Remarque essa banca antes.');
+  end if;
+
+  update paineltcc_periodos set bancas_inicio = p_inicio, bancas_fim = p_fim, bancas_dias = v_dias where slug = p_periodo;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Marca ou altera a banca de um projeto, numa data do período de bancas.
+-- Recusa quando um avaliador ou o orientador já está em outra banca que cruza o horário.
+create or replace function public.paineltcc_banca_salvar(p_token text, p_periodo text, p_id uuid, p_projeto uuid,
+                                                         p_data date, p_inicio time, p_fim time, p_professores uuid[])
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare proj record; per record; v_id uuid; v_conflito text; v_pessoas uuid[];
+        v_profs uuid[] := coalesce((select array_agg(distinct x) from unnest(p_professores) x where x is not null), '{}');
+begin
+  if paineltcc_usuario(p_token) is null then
+    return jsonb_build_object('ok', false, 'sessao', false, 'erro', 'Sessão expirada. Entre de novo.');
+  end if;
+  select * into proj from paineltcc_projetos where id = p_projeto and periodo = p_periodo;
+  if proj.id is null then
+    return jsonb_build_object('ok', false, 'erro', 'Escolha o projeto.');
+  end if;
+  select * into per from paineltcc_periodos where slug = p_periodo;
+  if per.bancas_inicio is null then
+    return jsonb_build_object('ok', false, 'erro', 'Defina antes o período das bancas.');
+  end if;
+  if p_data is null or p_data not between per.bancas_inicio and per.bancas_fim
+     or extract(isodow from p_data)::smallint <> all(per.bancas_dias) then
+    return jsonb_build_object('ok', false, 'erro', 'A data está fora do período das bancas.');
+  end if;
+  if p_inicio is null or p_fim is null or p_fim <= p_inicio then
+    return jsonb_build_object('ok', false, 'erro', 'O horário de fim precisa ser depois do início.');
+  end if;
+  v_profs := array(select x from unnest(v_profs) x where x is distinct from proj.orientador_id);
+  if (select count(*) from paineltcc_professores where id = any(v_profs) and periodo = p_periodo) <> cardinality(v_profs) then
+    return jsonb_build_object('ok', false, 'erro', 'Há professor que não pertence a este período.');
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('paineltcc_bancas:' || p_periodo));
+
+  if exists (select 1 from paineltcc_bancas where projeto_id = proj.id and (p_id is null or id <> p_id)) then
+    return jsonb_build_object('ok', false, 'erro', 'Este projeto já tem banca marcada.');
+  end if;
+  v_pessoas := v_profs || case when proj.orientador_id is null then '{}'::uuid[] else array[proj.orientador_id] end;
+  v_conflito := paineltcc_banca_conflito(p_id, p_periodo, p_data, p_inicio, p_fim, v_pessoas);
+  if v_conflito is not null then
+    return jsonb_build_object('ok', false, 'erro', v_conflito);
+  end if;
+
+  if p_id is null then
+    insert into paineltcc_bancas (projeto_id, data, inicio, fim)
+    values (proj.id, p_data, p_inicio, p_fim) returning id into v_id;
+  else
+    update paineltcc_bancas b
+       set projeto_id = proj.id, data = p_data, inicio = p_inicio, fim = p_fim, atualizado_em = now()
+      from paineltcc_projetos p
+     where b.id = p_id and p.id = b.projeto_id and p.periodo = p_periodo
+    returning b.id into v_id;
+    if v_id is null then
+      return jsonb_build_object('ok', false, 'erro', 'Banca não encontrada.');
+    end if;
+    delete from paineltcc_banca_professores where banca_id = v_id and professor_id <> all(v_profs);
+  end if;
+
+  insert into paineltcc_banca_professores (banca_id, professor_id)
+  select v_id, x from unnest(v_profs) x
+  on conflict (banca_id, professor_id) do nothing;
+
+  return jsonb_build_object('ok', true, 'id', v_id);
+end $$;
+
+-- ---------------------------------------------------------------- entregas
+
+-- A entrega p_tipo do período está recebendo envios agora?
+create or replace function public.paineltcc_aberta(p_periodo text, p_tipo text)
+returns boolean
+language sql security definer stable set search_path = public, pg_temp as $$
+  select coalesce((
+    select case p_tipo
+             when 'parcial' then parcial_aberta and now() <= coalesce(parcial_prazo, 'infinity')
+             when 'final'   then final_aberta   and now() <= coalesce(final_prazo, 'infinity')
+             else false end
+      from public.paineltcc_periodos where slug = p_periodo), false)
+$$;
+
+-- Abre, fecha e define o prazo das duas entregas do período.
+create or replace function public.paineltcc_periodo_salvar(p_token text, p_periodo text,
+                                                           p_parcial_aberta boolean, p_parcial_prazo timestamptz,
+                                                           p_final_aberta boolean, p_final_prazo timestamptz)
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if paineltcc_usuario(p_token) is null then
+    return jsonb_build_object('ok', false, 'sessao', false, 'erro', 'Sessão expirada. Entre de novo.');
+  end if;
+  update paineltcc_periodos
+     set parcial_aberta = coalesce(p_parcial_aberta, false), parcial_prazo = p_parcial_prazo,
+         final_aberta   = coalesce(p_final_aberta, false),   final_prazo   = p_final_prazo
+   where slug = p_periodo;
+  if not found then
+    return jsonb_build_object('ok', false, 'erro', 'Período não cadastrado.');
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Dados públicos do formulário de entrega. Os projetos só saem com a entrega aberta.
+create or replace function public.paineltcc_formulario(p_periodo text, p_tipo text)
+returns jsonb
+language plpgsql security definer stable set search_path = public, pg_temp as $$
+declare per record; v_aberta boolean;
+begin
+  select * into per from paineltcc_periodos where slug = p_periodo;
+  if per.slug is null or p_tipo not in ('parcial', 'final') then
+    return jsonb_build_object('ok', false, 'erro', 'Entrega não encontrada.');
+  end if;
+  v_aberta := paineltcc_aberta(per.slug, p_tipo);
+  return jsonb_build_object(
+    'ok', true, 'rotulo', per.rotulo, 'aberta', v_aberta,
+    'prazo', case p_tipo when 'parcial' then per.parcial_prazo else per.final_prazo end,
+    'projetos', case when not v_aberta then '[]'::jsonb else (
+      select coalesce(jsonb_agg(jsonb_build_object(
+               'id', p.id, 'titulo', p.titulo,
+               'alunos', (select coalesce(jsonb_agg(a.nome order by a.nome), '[]'::jsonb)
+                            from paineltcc_projeto_alunos pa join paineltcc_alunos a on a.id = pa.aluno_id
+                           where pa.projeto_id = p.id)
+             ) order by p.titulo), '[]'::jsonb)
+        from paineltcc_projetos p where p.periodo = per.slug) end);
+end $$;
+
+-- Recebe o PDF em partes de até 8 MB (o proxy corta corpo que demora mais de 60 s).
+-- Caminho: <periodo>/<uuid>.pdf, sorteado pelo navegador. A última parte junta o arquivo.
+-- Erros saem por raise, que é como js/api_aulas.js os lê.
+create or replace function public.paineltcc_subir_parte(p_caminho text, p_parte int, p_total int, p_conteudo text)
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_per  text := split_part(coalesce(p_caminho, ''), '/', 1);
+  v_bin  bytea;
+  v_qtd  int;
+  v_tam  bigint;
+begin
+  if coalesce(p_caminho, '') !~ '^[0-9]{4}-[12]/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$' then
+    raise exception 'Arquivo inválido. Envie o PDF de novo.';
+  end if;
+  if p_total is null or p_total not between 1 and 20 or p_parte is null or p_parte not between 1 and p_total then
+    raise exception 'Arquivo inválido. Envie o PDF de novo.';
+  end if;
+  if not (paineltcc_aberta(v_per, 'parcial') or paineltcc_aberta(v_per, 'final')) then
+    raise exception 'A entrega está fechada.';
+  end if;
+  if exists (select 1 from paineltcc_arquivos where caminho = p_caminho) then
+    raise exception 'Este arquivo já foi enviado.';
+  end if;
+
+  begin
+    v_bin := decode(p_conteudo, 'base64');
+  exception when others then
+    raise exception 'O PDF chegou corrompido. Envie de novo.';
+  end;
+  if v_bin is null or length(v_bin) = 0 then
+    raise exception 'O PDF chegou vazio. Envie de novo.';
+  end if;
+  if length(v_bin) > 8 * 1024 * 1024 then
+    raise exception 'Arquivo inválido. Recarregue a página e envie de novo.';
+  end if;
+  if p_parte = 1 and substring(v_bin from 1 for 4) <> '\x25504446'::bytea then  -- %PDF
+    raise exception 'O arquivo não é um PDF.';
+  end if;
+
+  -- Partes e arquivos que nunca viraram entrega somem depois de um dia.
+  delete from paineltcc_partes where enviado_em < now() - interval '1 day';
+  delete from paineltcc_arquivos a
+   where a.enviado_em < now() - interval '1 day'
+     and not exists (select 1 from paineltcc_entregas e where e.arquivo = a.caminho);
+
+  if p_parte = 1 and (select count(distinct caminho) from paineltcc_partes
+       where split_part(caminho, '/', 1) = v_per and parte = 1
+         and enviado_em > now() - interval '10 minutes') >= 30 then
+    raise exception 'Muitos envios em poucos minutos. Aguarde e tente de novo.';
+  end if;
+
+  insert into paineltcc_partes (caminho, parte, conteudo) values (p_caminho, p_parte, v_bin)
+  on conflict (caminho, parte) do update set conteudo = excluded.conteudo, enviado_em = now();
+
+  select count(*), coalesce(sum(length(conteudo)), 0) into v_qtd, v_tam
+    from paineltcc_partes where caminho = p_caminho and parte between 1 and p_total;
+  if v_tam > 100 * 1024 * 1024 then
+    delete from paineltcc_partes where caminho = p_caminho;
+    raise exception 'O PDF passa de 100 MB. Comprima o arquivo e tente de novo.';
+  end if;
+  if v_qtd < p_total then
+    return jsonb_build_object('caminho', p_caminho, 'completo', false, 'recebidas', v_qtd);
+  end if;
+
+  insert into paineltcc_arquivos (caminho, conteudo, tamanho)
+  select p_caminho, string_agg(conteudo, ''::bytea order by parte), v_tam
+    from paineltcc_partes where caminho = p_caminho and parte between 1 and p_total;
+  delete from paineltcc_partes where caminho = p_caminho;
+  return jsonb_build_object('caminho', p_caminho, 'completo', true, 'tamanho', v_tam);
+end $$;
+
+-- Registra a entrega: liga o PDF já enviado a um projeto do período.
+create or replace function public.paineltcc_entregar(p_periodo text, p_tipo text, p_projeto uuid,
+                                                     p_arquivo text, p_nome_arquivo text, p_enviado_por text)
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_quem text := paineltcc_texto(p_enviado_por); v_titulo text; v_versao int; v_quando timestamptz;
+        v_nome text := coalesce(nullif(left(regexp_replace(coalesce(p_nome_arquivo, ''), '[^[:alnum:]._ -]', '_', 'g'), 150), ''), 'trabalho.pdf');
+begin
+  if p_tipo not in ('parcial', 'final') or not paineltcc_aberta(p_periodo, p_tipo) then
+    return jsonb_build_object('ok', false, 'erro', 'A entrega está fechada.');
+  end if;
+  select titulo into v_titulo from paineltcc_projetos where id = p_projeto and periodo = p_periodo;
+  if v_titulo is null then
+    return jsonb_build_object('ok', false, 'erro', 'Escolha o projeto na lista.');
+  end if;
+  if v_quem is null or char_length(v_quem) < 3 or char_length(v_quem) > 200 then
+    return jsonb_build_object('ok', false, 'erro', 'Informe o seu nome completo.');
+  end if;
+  if split_part(coalesce(p_arquivo, ''), '/', 1) <> p_periodo
+     or not exists (select 1 from paineltcc_arquivos where caminho = p_arquivo) then
+    return jsonb_build_object('ok', false, 'erro', 'O PDF não chegou. Envie de novo.');
+  end if;
+
+  insert into paineltcc_entregas (projeto_id, tipo, arquivo, nome_arquivo, enviado_por)
+  values (p_projeto, p_tipo, p_arquivo, v_nome, v_quem)
+  returning enviado_em into v_quando;
+  select count(*) into v_versao from paineltcc_entregas where projeto_id = p_projeto and tipo = p_tipo;
+
+  return jsonb_build_object('ok', true, 'titulo', v_titulo, 'tipo', p_tipo, 'versao', v_versao,
+                            'nome_arquivo', v_nome, 'enviado_por', v_quem, 'enviado_em', v_quando);
+exception when unique_violation then
+  return jsonb_build_object('ok', false, 'erro', 'Este PDF já foi registrado.');
+end $$;
+
+-- GET /rpc/paineltcc_pdf?p_caminho=... devolve o PDF de uma entrega registrada.
+-- O caminho é um uuid sorteado e não há listagem pública.
+create or replace function public.paineltcc_pdf(p_caminho text)
+returns "*/*"
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v_bin bytea; v_nome text;
+begin
+  select a.conteudo, e.nome_arquivo into v_bin, v_nome
+    from paineltcc_arquivos a join paineltcc_entregas e on e.arquivo = a.caminho
+   where a.caminho = p_caminho;
+  if v_bin is null then
+    perform set_config('response.status', '404', true);
+    return null;
+  end if;
+  v_nome := regexp_replace(v_nome, '[^A-Za-z0-9._ -]', '_', 'g');
+  perform set_config('response.headers', json_build_array(
+    json_build_object('Content-Type', 'application/pdf'),
+    json_build_object('Content-Disposition', 'inline; filename="' || v_nome || '"'),
+    json_build_object('Cache-Control', 'private, max-age=300'))::text, true);
+  return v_bin;
+end $$;
+
 -- ---------------------------------------------------------------- grants
 
 revoke all on function public.paineltcc_hash(text, text) from public, anon, authenticated;
 revoke all on function public.paineltcc_novo_token() from public, anon, authenticated;
 revoke all on function public.paineltcc_usuario(text) from public, anon, authenticated;
 revoke all on function public.paineltcc_texto(text) from public, anon, authenticated;
+revoke all on function public.paineltcc_aberta(text, text) from public, anon, authenticated;
+revoke all on function public.paineltcc_banca_conflito(uuid, text, date, time, time, uuid[]) from public, anon, authenticated;
+revoke all on function public.paineltcc_orientador_conflito(uuid, uuid) from public, anon, authenticated;
 
 do $$
 declare f text;
@@ -344,7 +818,15 @@ begin
     'paineltcc_dados(text, text)',
     'paineltcc_pessoa_salvar(text, text, text, uuid, text, text)',
     'paineltcc_projeto_salvar(text, text, uuid, text, uuid[], uuid)',
-    'paineltcc_remover(text, text, uuid)'] loop
+    'paineltcc_remover(text, text, uuid)',
+    'paineltcc_orientador_definir(text, uuid, uuid)',
+    'paineltcc_bancas_config(text, text, date, date, int[])',
+    'paineltcc_banca_salvar(text, text, uuid, uuid, date, time, time, uuid[])',
+    'paineltcc_periodo_salvar(text, text, boolean, timestamptz, boolean, timestamptz)',
+    'paineltcc_formulario(text, text)',
+    'paineltcc_subir_parte(text, int, int, text)',
+    'paineltcc_entregar(text, text, uuid, text, text, text)',
+    'paineltcc_pdf(text)'] loop
     execute format('revoke all on function public.%s from public', f);
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;

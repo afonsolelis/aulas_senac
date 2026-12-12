@@ -25,7 +25,7 @@ node scripts/capture-slides.mjs pages/<slug>/slide_<arq>.html .tmp/shots 1280 72
 
 ## Arquitetura (navegação em 4 níveis)
 
-1. **`index.html`** — seletor de semestre. `body.semester-hub`, exatamente **4** cards `.semester-card` (cada um é um `<a>`), apontando para `pages/home_2025_2.html`, `pages/home_2026_1.html`, `pages/home_2026_2.html`, `pages/home_2027_1.html`. 2027.1: `qualidade3` com conteúdo; `tcc1` com cronograma e acompanhamento (entrega, painéis).
+1. **`index.html`** — seletor de semestre. `body.semester-hub`, exatamente **4** cards `.semester-card` (cada um é um `<a>`), apontando para `pages/home_2025_2.html`, `pages/home_2026_1.html`, `pages/home_2026_2.html`, `pages/home_2027_1.html`. 2027.1: `qualidade3` com conteúdo; `tcc1` com cronograma e entregas parcial e final. O header tem o botão **Painel de TCCs** (`pages/painel_tccs.html`).
 2. **`pages/home_<ano>_<sem>.html`** — home do semestre: lista as disciplinas daquele período como cartões.
 3. **`pages/home_<disciplina>.html`** — cronograma da disciplina (cards de aula → slides). Padrão de nome **não uniforme**: 2026.1 usa `home_<slug>.html` (`home_qualidade.html`); 2026.2 usa nome dedicado (`home_qualidade_2026_2.html`, `home_tcc2.html`).
 4. **`pages/<slug>/slide_*.html`** e **`pages/<slug>/material/material_*.html`** — slides e materiais escritos, linkados nos dois sentidos.
@@ -202,44 +202,49 @@ decisão → síntese. Portado de `~/repos/aulas` com prefixo **`hubtbl_`** — 
   `resultado.html#t=<token>` (só o hash fica no banco). O grupo só vê notas e considerações depois de liberado.
   O quadro "Notas das bancas" da coordenação copia tudo para planilha.
 
-## Acompanhamento do TCC1 2027.1 (`hubtcc_*`)
+## TCC1 2027.1: entregas na disciplina, gestão no Painel de TCCs (`paineltcc_*`)
 
-Páginas em `pages/tcc1/acompanhamento/` (helper comum `js/hubtcc.js`), banco em `postgrest/hubtcc.sql`,
-separado por **edição** (`<body data-edicao="tcc1-2027-1">`) para o TCC2 de 2027.2 reaproveitar.
+A partir de 2027.1 a gestão do TCC sai da disciplina e fica no **Painel de TCCs**. A home da disciplina
+(`pages/home_tcc1_2027_1.html`) só leva aos dois formulários de entrega; quem cadastra, orienta, monta banca
+e abre entrega é o painel. Tudo no mesmo banco, `postgrest/paineltcc.sql` (idempotente, sem `drop`).
 
-- **Ordem real:** grupos e orientadores só existem depois da **entrega de acompanhamento** (Semana 8,
-  fim do 1º mês). Antes dela, o Tiago cadastra em `coordenacao.html` os professores (cada um recebe
-  link e token únicos para o semestre) e abre a entrega.
-- `entrega.html`: individual, dupla ou trio; título, integrantes, orientador escolhido num dropdown (só
-  professores com "orienta") e PDF da primeira versão. O comprovante mostra o **token do aluno**.
-- `coordenacao.html` (token da coordenação do TCC2): prazos, professores, confirmar/trocar orientador,
-  filtros (sem orientador, grave, liberados), banca por trabalho e liberação das considerações da banca
-  ao aluno. Novo token de professor ou aluno invalida o anterior.
-- `professor.html`: um token abre orientandos e bancas. Orientador registra considerações com avaliação
-  **grave / esperado / supera** (histórico; a mais recente é o andamento) e libera ou não para a banca
-  (não liberar exige comentário). Banca escreve considerações com salvamento automático.
-- `aluno.html`: orientador, andamento, histórico, liberação, banca (depois de liberada), versões do PDF
-  (nova versão; a final quando a coordenação abre) e avisos da disciplina embutidos.
-- PDFs em `hubtcc_arquivos`, **não** em `hubdeposito_arquivos`: a limpeza do TCC2 apagaria. Baldes no
-  `js/api_aulas.js`: `hub-tcc2-depositos` e `hub-tcc`.
+### Formulários de entrega (`pages/tcc1/entrega/parcial.html` e `final.html`)
 
-## Painel de TCCs (`paineltcc_*`)
+- Marcam `<body data-periodo="2027-1" data-entrega="parcial|final">` e usam `js/painel-tccs-entrega.js`.
+  Parcial = "Entrega formal da proposta" (Semana 8); final = "Depósito TCC1" (Semana 26).
+- Sem login: o aluno escolhe o **projeto já cadastrado no painel**, informa o nome e envia o PDF (até 100 MB,
+  em partes de 8 MB pelo balde `painel-tcc` de `js/api_aulas.js`). Cada envio é uma versão nova de
+  `paineltcc_entregas`; vale a mais recente. A lista de projetos só sai do banco com a entrega aberta.
+- PDFs em `paineltcc_arquivos` (fechada para a API), lidos por `GET /rpc/paineltcc_pdf?p_caminho=...`.
 
-`pages/painel_tccs.html`, aberto pelo botão **Painel de TCCs** no header do `index.html`. Sanfona
-(accordion do Bootstrap) com um item por ano.semestre; hoje só `2027.1 - TCC1`. Cada item tem um
-`<div class="painel-periodo" data-periodo="2027-1">`, que `js/painel-tccs.js` preenche com os botões
-de cadastrar e as listas (editar, excluir) de **alunos**, **projetos** e **professores orientadores**.
+### Painel (`pages/painel_tccs.html`, botão **Painel de TCCs** no header do `index.html`)
 
-- **Banco:** `postgrest/paineltcc.sql` (idempotente, sem `drop`). `paineltcc_periodos`, `_alunos`,
-  `_professores`, `_projetos` (orientador opcional) e `_projeto_alunos`; um aluno entra em no máximo um
-  projeto e um projeto tem até `max_alunos` (3) do período. Período novo: `insert` em
-  `paineltcc_periodos` e mais um `.accordion-item` com o `data-periodo` do slug.
+Sanfona (accordion do Bootstrap) com um item por ano.semestre; hoje só `2027.1 - TCC1`. Cada item tem um
+`<div class="painel-periodo" data-periodo="2027-1" data-form-parcial="..." data-form-final="...">`, que
+`js/painel-tccs.js` preenche com três seções:
+
+- **Cadastros:** botões de cadastrar e listas (editar, excluir) de alunos, projetos e professores
+  orientadores. Um aluno entra em no máximo um projeto; um projeto tem até `max_alunos` (3). A lista de
+  projetos mostra o link do PDF mais recente de cada entrega.
+- **Painel de controle**, com duas abas. **Orientação** liga professor e projeto num seletor por linha.
+  **Bancas** pede primeiro o período das bancas (primeiro dia, último dia e dias da semana, gravados em
+  `paineltcc_periodos` por `paineltcc_bancas_config`) e só então deixa marcar: uma banca por projeto, com
+  data, início, fim e avaliadores. `paineltcc_banca_conflito` recusa professor em duas bancas com horário
+  sobreposto na mesma data, contando o **orientador** do projeto como presente na banca. Trocar o orientador
+  de um projeto com banca marcada passa pela mesma checagem.
+- **Entregas dos alunos:** abre e fecha a parcial e a final e define o prazo de cada uma.
+
+Regras do banco e do acesso:
+
 - **Login no servidor:** `paineltcc_login` confere usuário e senha (hash salgado, 5 erros bloqueiam por
   15 min) e devolve um token de 12 h, guardado em `sessionStorage`; o banco guarda só o hash do token.
   A senha não fica no JS nem em arquivo: a conta nasce de `postgrest/paineltcc-admin.sql`, com
-  `-v senha=...` no `psql`. Todas as outras RPCs exigem o token; nenhuma tabela é legível pela API.
-- É cadastro administrativo e **separado** do acompanhamento do TCC1 (`hubtcc_*`), que tem os próprios
-  professores e trabalhos, criados pela entrega dos alunos.
+  `-v senha=...` no `psql`. Nenhuma tabela é legível pela API; só os formulários de entrega usam RPC sem token.
+- **Período novo:** `insert` em `paineltcc_periodos`, mais um `.accordion-item` com o `data-periodo` do slug e
+  as duas páginas de entrega do semestre.
+- **`hubtcc_*` é legado.** As páginas `pages/tcc1/acompanhamento/` e `js/hubtcc.js` foram removidas; as
+  tabelas e funções de `postgrest/hubtcc.sql` continuam no banco, sem uso e sem dado. Não escreva mais nelas.
+  O TCC2 2026.2 (`hubdeposito_*`, `hubbanca_*`) não mudou.
 
 ## Quadro de avisos
 

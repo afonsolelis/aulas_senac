@@ -11,8 +11,8 @@
  *   const { data, error } = await db.rpc('quiz_estado', { p_slug, ... });
  *   await db.storage.from('hub-tcc2-depositos').upload(caminho, arquivoPdf);
  *   db.storage.from('hub-tcc2-depositos').getPublicUrl(caminho).data.publicUrl;
- * O acompanhamento do TCC (hubtcc_*) usa o balde 'hub-tcc', com funções e tabela
- * próprias; opcoes.token manda o token do aluno ao enviar nova versão.
+ * As entregas do TCC a partir de 2027.1 usam o balde 'painel-tcc' (paineltcc_*).
+ * O balde 'hub-tcc' (hubtcc_*) é legado e não tem mais página que o use.
  * Não há Realtime: db.channel(...) existe só para não quebrar as páginas,
  * que consultam o estado a cada segundo.
  */
@@ -58,10 +58,12 @@
     });
   }
 
-  // Baldes: depósito do TCC2 e acompanhamento do TCC. Os PDFs ficam no próprio Postgres.
+  // Baldes: depósito do TCC2, acompanhamento do TCC e entregas do Painel de TCCs.
+  // Os PDFs ficam no próprio Postgres.
   const BALDES = {
     'hub-tcc2-depositos': { parte: 'hubdeposito_subir_parte', pdf: 'hubdeposito_pdf' },
     'hub-tcc': { parte: 'hubtcc_subir_parte', pdf: 'hubtcc_pdf' },
+    'painel-tcc': { parte: 'paineltcc_subir_parte', pdf: 'paineltcc_pdf' },
   };
 
   function balde(nome) {

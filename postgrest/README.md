@@ -35,16 +35,17 @@ mesmo do `aulas_mackenzie`, em projeto separado.
   O arquivo é idempotente e também substitui `hubdeposito_coordenacao`, que passou a devolver o slug.
   Também guarda a nota de cada professor e a devolutiva do grupo (`hubbanca_resultados`: prazo de revisão,
   ajustes, nota final, liberação e token do grupo), lida por `pages/tcc2/entrega/resultado.html`.
-- O acompanhamento do TCC (`postgrest/hubtcc.sql`, prefixo `hubtcc_`) depende de `hubbanca.sql`
-  (usa o token da coordenação). Guarda os PDFs em `hubtcc_arquivos`, com envio por partes em
-  `hubtcc_subir_parte` e leitura em `GET /rpc/hubtcc_pdf?p_caminho=<edicao>/<uuid>.pdf`. Nova edição:
-  `insert into hubtcc_edicoes (slug, titulo, max_integrantes) values (...)`.
-
-- O Painel de TCCs (`postgrest/paineltcc.sql`, prefixo `paineltcc_`) guarda alunos, projetos e professores
-  orientadores por período, lidos e gravados por `pages/painel_tccs.html`. Não depende de `hubtcc_` nem de
-  `hubbanca_`. Depois do schema, crie a conta de acesso com `postgrest/paineltcc-admin.sql`, passando a senha
-  na linha de comando: `psql ... -v ON_ERROR_STOP=1 -v senha='<senha>' -f postgrest/paineltcc-admin.sql`.
+- O Painel de TCCs (`postgrest/paineltcc.sql`, prefixo `paineltcc_`) concentra o TCC a partir de 2027.1: alunos,
+  projetos e professores orientadores por período, orientação, bancas (com o período de bancas do semestre e a
+  checagem de conflito de horário) e as entregas parcial e final. `pages/painel_tccs.html` usa as RPCs com token;
+  `pages/tcc1/entrega/` usa `paineltcc_formulario`, `paineltcc_subir_parte` e `paineltcc_entregar` sem token.
+  Os PDFs ficam em `paineltcc_arquivos` e saem por `GET /rpc/paineltcc_pdf?p_caminho=<periodo>/<uuid>.pdf`.
+  Não depende de `hubtcc_` nem de `hubbanca_`. Depois do schema, crie a conta de acesso com
+  `postgrest/paineltcc-admin.sql`, passando a senha na linha de comando:
+  `psql ... -v ON_ERROR_STOP=1 -v senha='<senha>' -f postgrest/paineltcc-admin.sql`.
   Rodar de novo troca a senha e encerra as sessões abertas.
+- `postgrest/hubtcc.sql` (prefixo `hubtcc_`) é legado: era o acompanhamento do TCC1 2027.1, substituído pelo
+  painel antes de receber dado. As páginas saíram do site; as tabelas e funções continuam no banco, sem uso.
 
 ## Aplicar SQL (seed de quiz ou TBL, ajuste de função)
 
