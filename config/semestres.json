@@ -273,7 +273,7 @@
           "slug": "tcc1",
           "home": "pages/home_tcc1_2027_1.html",
           "status": "ativo",
-          "obs": "O TCC1 de 2026.1 usa o slug tcc; este usa tcc1 para não misturar os semestres. Paleta: data_disciplina=tcc. A disciplina tem a área do grupo (pages/tcc1/grupo.html, login grupoNN, para tema, resumo, orientador e membros) , o cronograma público das bancas (pages/tcc1/bancas.html) e os formulários de entrega parcial (Semana 8) e final (Semana 26), em pages/tcc1/entrega/. Criação dos grupos, cadastros (alunos, professores e salas), orientação, bancas e abertura das entregas ficam no Painel de TCCs (entrada em pages/painel_tccs.html, painel do período em pages/painel_tccs_2027_1.html, período 2027-1, banco postgrest/paineltcc.sql)."
+          "obs": "O TCC1 de 2026.1 usa o slug tcc; este usa tcc1 para não misturar os semestres. Paleta: data_disciplina=tcc. A disciplina tem a área do grupo (pages/tcc1/grupo.html, login grupoNN, para tema, resumo e os depósitos intermediário, na Semana 8, e final, na Semana 26, em PDF de até 150 MB; orientador e membros são definidos no painel) e o cronograma público das bancas (pages/tcc1/bancas.html). Criação dos grupos, cadastros (alunos, professores e salas), orientação, membros, bancas e abertura dos depósitos ficam no Painel de TCCs (entrada em pages/painel_tccs.html, painel do período em pages/painel_tccs_2027_1.html, período 2027-1, banco postgrest/paineltcc.sql)."
         }
       ]
     }

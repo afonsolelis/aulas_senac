@@ -25,7 +25,7 @@ node scripts/capture-slides.mjs pages/<slug>/slide_<arq>.html .tmp/shots 1280 72
 
 ## Arquitetura (navegação em 4 níveis)
 
-1. **`index.html`** — seletor de semestre. `body.semester-hub`, exatamente **4** cards `.semester-card` (cada um é um `<a>`), apontando para `pages/home_2025_2.html`, `pages/home_2026_1.html`, `pages/home_2026_2.html`, `pages/home_2027_1.html`. 2027.1: `qualidade3` com conteúdo; `tcc1` com cronograma e entregas parcial e final. O header tem o botão **Painel de TCCs** (`pages/painel_tccs.html`, que leva ao painel de cada período, `pages/painel_tccs_<ano>_<sem>.html`).
+1. **`index.html`** — seletor de semestre. `body.semester-hub`, exatamente **4** cards `.semester-card` (cada um é um `<a>`), apontando para `pages/home_2025_2.html`, `pages/home_2026_1.html`, `pages/home_2026_2.html`, `pages/home_2027_1.html`. 2027.1: `qualidade3` com conteúdo; `tcc1` com cronograma, área do grupo e os depósitos intermediário e final. O header tem o botão **Painel de TCCs** (`pages/painel_tccs.html`, que leva ao painel de cada período, `pages/painel_tccs_<ano>_<sem>.html`).
 2. **`pages/home_<ano>_<sem>.html`** — home do semestre: lista as disciplinas daquele período como cartões.
 3. **`pages/home_<disciplina>.html`** — cronograma da disciplina (cards de aula → slides). Padrão de nome **não uniforme**: 2026.1 usa `home_<slug>.html` (`home_qualidade.html`); 2026.2 usa nome dedicado (`home_qualidade_2026_2.html`, `home_tcc2.html`).
 4. **`pages/<slug>/slide_*.html`** e **`pages/<slug>/material/material_*.html`** — slides e materiais escritos, linkados nos dois sentidos.
@@ -202,11 +202,12 @@ decisão → síntese. Portado de `~/repos/aulas` com prefixo **`hubtbl_`** — 
   `resultado.html#t=<token>` (só o hash fica no banco). O grupo só vê notas e considerações depois de liberado.
   O quadro "Notas das bancas" da coordenação copia tudo para planilha.
 
-## TCC1 2027.1: entregas na disciplina, gestão no Painel de TCCs (`paineltcc_*`)
+## TCC1 2027.1: área do grupo na disciplina, gestão no Painel de TCCs (`paineltcc_*`)
 
 A partir de 2027.1 a gestão do TCC sai da disciplina e fica no **Painel de TCCs**. A home da disciplina
-(`pages/home_tcc1_2027_1.html`) leva à área do grupo, ao cronograma das bancas e aos dois formulários de
-entrega; quem cria grupo, cadastra aluno, professor e sala, monta banca e abre entrega é o painel. Tudo no mesmo banco,
+(`pages/home_tcc1_2027_1.html`) leva à área do grupo e ao cronograma das bancas, sem link de entrega: os dois
+depósitos ficam dentro da área do grupo. Quem cria grupo, cadastra aluno, professor e sala, escolhe
+orientador e membros, monta banca e abre depósito é o painel. Tudo no mesmo banco,
 `postgrest/paineltcc.sql` (idempotente, sem `drop` de tabela ou de dado).
 
 ### Área do grupo (`pages/tcc1/grupo.html`)
@@ -215,14 +216,38 @@ entrega; quem cria grupo, cadastra aluno, professor e sala, monta banca e abre e
   (`paineltcc_projetos.numero`). Do número saem o login (`grupo01`) e a senha (`g01` + ano do período,
   `g012027`), que o painel mostra na lista de projetos. A senha é uma regra que a turma conhece, e não um
   segredo: serve para cada grupo cair no próprio cadastro, e o painel corrige o que for gravado errado.
-- A página marca `<body data-periodo="2027-1">` e usa `js/painel-tccs-grupo.js`. O grupo informa só
-  **tema, resumo, orientador e membros**. Orientador e membros saem das listas que o painel cadastrou no
-  período; com a lista vazia, o campo fica travado. Aluno que já está em outro grupo aparece travado.
+- A página marca `<body data-periodo="2027-1">` e usa `js/painel-tccs-grupo.js`. O grupo edita só
+  **tema e resumo**, e envia os dois depósitos.
+- **Orientador e membros só no painel:** a página mostra os dois como texto de consulta. Quem escolhe o
+  orientador e põe e tira aluno de um grupo é o professor, no painel. `paineltcc_grupo_salvar` recebe só
+  tema e resumo e mantém o orientador e os membros que o projeto já tem, então o grupo não os altera nem
+  chamando a API direto. `paineltcc_grupo_dados` devolve só os nomes do próprio grupo, sem a lista de
+  alunos e professores do período.
 - O que o grupo grava aparece no painel na hora (com `grupo_em`, a última gravação do grupo), e o painel
   continua podendo editar tudo. As duas gravações passam pela mesma função, `paineltcc_projeto_aplicar`,
   fechada para a API: `paineltcc_projeto_salvar` (token do painel) e `paineltcc_grupo_salvar` (token do
   grupo, que só alcança o próprio projeto).
-- Projeto sem tema aparece como "Grupo NN" no painel, nas mensagens de conflito e no formulário de entrega.
+- Projeto sem tema aparece como "Grupo NN" no painel e nas mensagens de conflito.
+- A página confere o banco a cada minuto e quando a aba volta a ficar visível, e redesenha orientador,
+  membros e depósitos sem mexer no tema e no resumo que estão sendo digitados.
+
+### Depósitos intermediário e final (dentro da área do grupo)
+
+- Dois cartões na área do grupo: **Depósito intermediário** (tipo `parcial` no banco, Semana 8) e
+  **Depósito final** (tipo `final`, Semana 26). Não existe mais formulário público de entrega:
+  `pages/tcc1/entrega/` e `js/painel-tccs-entrega.js` foram removidos, e `paineltcc_formulario` e
+  `paineltcc_entregar` saíram do banco.
+- **Só PDF, até 150 MB**, em partes de 8 MB pelo balde `painel-tcc` de `js/api_aulas.js`.
+  `paineltcc_subir_parte` exige o token do grupo e um depósito aberto; `paineltcc_grupo_entregar` registra a
+  versão no projeto do token. Cada envio é uma versão nova de `paineltcc_entregas`; vale a mais recente.
+- **Quem libera é o painel** (seção Depósitos): o envio só existe com o depósito marcado como aberto e
+  dentro do prazo. O prazo definido pelo professor aparece no cartão.
+- **Estados** (`paineltcc_entregas_do_grupo`, campo `estado`): `aberta` mostra o campo de envio; `entregue`
+  (fechado e o grupo enviou) fica cinza, com o envio registrado; `perdida` (fechado depois de ter estado
+  aberto, sem envio) fica vermelho, dizendo que o grupo perdeu o prazo; `fechada` (ainda não aberto) fica
+  cinza. `parcial_abriu` e `final_abriu` em `paineltcc_periodos` guardam se o depósito já esteve aberto,
+  para um depósito que nunca abriu não aparecer como prazo perdido.
+- PDFs em `paineltcc_arquivos` (fechada para a API), lidos por `GET /rpc/paineltcc_pdf?p_caminho=...`.
 
 ### Cronograma público das bancas (`pages/tcc1/bancas.html`)
 
@@ -234,15 +259,6 @@ entrega; quem cria grupo, cadastra aluno, professor e sala, monta banca e abre e
   Não há botão de publicar: a página mostra o estado atual das bancas.
 - Tem busca por aluno, professor, tema ou sala. O que falta aparece como "A definir" ou "Sala a definir".
 
-### Formulários de entrega (`pages/tcc1/entrega/parcial.html` e `final.html`)
-
-- Marcam `<body data-periodo="2027-1" data-entrega="parcial|final">` e usam `js/painel-tccs-entrega.js`.
-  Parcial = "Entrega formal da proposta" (Semana 8); final = "Depósito TCC1" (Semana 26).
-- Sem login: o aluno escolhe o **projeto já cadastrado no painel**, informa o nome e envia o PDF (até 100 MB,
-  em partes de 8 MB pelo balde `painel-tcc` de `js/api_aulas.js`). Cada envio é uma versão nova de
-  `paineltcc_entregas`; vale a mais recente. A lista de projetos só sai do banco com a entrega aberta.
-- PDFs em `paineltcc_arquivos` (fechada para a API), lidos por `GET /rpc/paineltcc_pdf?p_caminho=...`.
-
 ### Painel (`pages/painel_tccs.html`, botão **Painel de TCCs** no header do `index.html`)
 
 São duas páginas, com o mesmo login, o mesmo `js/painel-tccs.js` e o mesmo `css/painel-tccs.css`
@@ -251,18 +267,18 @@ São duas páginas, com o mesmo login, o mesmo `js/painel-tccs.js` e o mesmo `cs
 - **Entrada (`pages/painel_tccs.html`):** um cartão `a.ptcc-periodo[data-periodo]` por ano.semestre, com o
   resumo do período (alunos, projetos, professores e bancas marcadas). Hoje só `2027.1`.
 - **Painel do período (`pages/painel_tccs_2027_1.html`):** um
-  `<div class="painel-periodo" data-periodo="2027-1" data-form-parcial="..." data-form-final="...">`, que o JS
+  `<div class="painel-periodo" data-periodo="2027-1" data-form-grupo="..." data-form-bancas="...">`, que o JS
   transforma em navegação lateral (faixa rolável no celular) mais a seção aberta. A seção fica no hash da
   URL (`#bancas`), então recarregar e o Voltar do navegador funcionam. Não há mais sanfona.
 
 Seções do painel do período:
 
 - **Visão geral:** quatro indicadores, a lista de pendências (aluno sem projeto, grupo sem tema, projeto sem orientador,
-  projeto sem banca, banca sem avaliador, banca sem sala, entrega aberta sem envio), as próximas bancas e o estado das entregas.
+  projeto sem banca, banca sem avaliador, banca sem sala, depósito aberto sem envio), as próximas bancas e o estado dos depósitos.
 - **Alunos, Projetos e Professores:** lista com busca, cadastrar, editar e excluir. Um aluno entra em no
   máximo um projeto; um projeto tem até `max_alunos` (3). Em Projetos, o botão **Criar grupo** cria o
   projeto com tudo opcional, e a lista mostra o login e a senha do grupo, o tema e o resumo, a banca e o
-  link do PDF mais recente de cada entrega.
+  link do PDF mais recente de cada depósito. Orientador e membros de cada grupo são definidos só aqui.
 - **Salas:** cadastro só com o nome (`paineltcc_salas`, por `paineltcc_sala_salvar`), que não se repete no
   período. A sala é atrelada à banca no formulário da banca e é opcional. Excluir a sala deixa as bancas
   dela sem sala.
@@ -289,18 +305,19 @@ Seções do painel do período:
   - **Sala:** uma sala recebe uma banca por horário. `paineltcc_banca_salvar` recusa a segunda, e o painel
     antecipa: no formulário, a sala ocupada naquele dia e horário fica desabilitada; no arrasto, o horário
     em que a sala da banca já está ocupada não aceita o cartão e mostra o motivo.
-- **Entregas:** abre e fecha a parcial e a final, define o prazo de cada uma e lista o que chegou por projeto.
+- **Depósitos** (hash `#entregas`): abre e fecha o intermediário e o final, define o prazo de cada um e lista o
+  que chegou por projeto. É o único lugar que libera o envio do grupo.
 
 Regras do banco e do acesso:
 
 - **Login no servidor:** `paineltcc_login` confere usuário e senha (hash salgado, 5 erros bloqueiam por
   15 min) e devolve um token de 12 h, guardado em `sessionStorage`; o banco guarda só o hash do token.
   A senha não fica no JS nem em arquivo: a conta nasce de `postgrest/paineltcc-admin.sql`, com
-  `-v senha=...` no `psql`. Nenhuma tabela é legível pela API; só os formulários de entrega e o cronograma das
-  bancas usam RPC sem token.
+  `-v senha=...` no `psql`. Nenhuma tabela é legível pela API; só o cronograma das bancas e o link do PDF
+  depositado (`paineltcc_pdf`) saem sem token.
 - **Período novo:** `insert` em `paineltcc_periodos`, uma cópia de `pages/painel_tccs_2027_1.html` com o
   `data-periodo` do slug e os formulários do semestre, mais um cartão `a.ptcc-periodo` na entrada apontando
-  para ela, as duas páginas de entrega, a página do grupo e o cronograma das bancas do semestre
+  para ela, a página do grupo e o cronograma das bancas do semestre
   (`data-form-grupo` e `data-form-bancas` no painel).
 - **`hubtcc_*` é legado.** As páginas `pages/tcc1/acompanhamento/` e `js/hubtcc.js` foram removidas; as
   tabelas e funções de `postgrest/hubtcc.sql` continuam no banco, sem uso e sem dado. Não escreva mais nelas.

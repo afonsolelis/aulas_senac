@@ -8,14 +8,16 @@
 --   paineltcc_projetos        projetos do período; orientador opcional (N:1 com professores).
 --                             Cada projeto é um grupo: o número dele no período vira o login
 --                             (grupo01) e a senha (g01 + ano, 'g012027') da página do grupo,
---                             onde os alunos informam tema, resumo, orientador e membros
+--                             onde os alunos informam tema e resumo, consultam o orientador
+--                             e os membros, que só o painel define, e enviam os depósitos
 --   paineltcc_grupo_sessoes   sessões de 12 h da página do grupo; só o hash do token
 --   paineltcc_projeto_alunos  vínculo projeto x aluno; um aluno entra em no máximo um
 --                             projeto (unique em aluno_id) e um projeto tem até
 --                             max_alunos do período (conferido em paineltcc_projeto_salvar)
---   paineltcc_entregas        PDFs que os alunos enviam pelo formulário da disciplina:
---                             tipo 'parcial' ou 'final', sempre ligados a um projeto;
---                             cada envio é uma versão nova, nada é sobrescrito
+--   paineltcc_entregas        PDFs dos dois depósitos, que o grupo envia pela página dele:
+--                             tipo 'parcial' (depósito intermediário) ou 'final' (depósito
+--                             final), sempre ligados a um projeto; cada envio é uma versão
+--                             nova, nada é sobrescrito
 --   paineltcc_arquivos        o PDF em si (fechada para a API); paineltcc_partes guarda
 --                             as partes de 8 MB enquanto o envio não termina
 --   paineltcc_bancas          uma banca por projeto: data, início e fim. A data precisa cair
@@ -35,22 +37,26 @@
 -- A senha não fica no JavaScript nem neste arquivo: a conta é criada por
 -- postgrest/paineltcc-admin.sql.
 --
--- Os formulários de entrega (pages/tcc1/entrega/) são públicos e não pedem token:
--- paineltcc_formulario lista os projetos do período enquanto a entrega está aberta,
--- paineltcc_subir_parte recebe o PDF e paineltcc_entregar registra a versão. Quem
--- abre e fecha cada entrega é o painel (paineltcc_periodo_salvar).
+-- Os dois depósitos (intermediário e final) ficam na página do grupo e pedem o token do
+-- grupo: paineltcc_subir_parte recebe o PDF (só PDF, até 150 MB) e paineltcc_grupo_entregar
+-- registra a versão no projeto do token. Quem abre e fecha cada depósito e define o prazo
+-- é o painel (paineltcc_periodo_salvar). Fechado, o grupo vê o que enviou ou, se não
+-- enviou, que perdeu o prazo. O formulário público antigo (paineltcc_formulario e
+-- paineltcc_entregar, sem login) saiu.
 --
 -- O cronograma das bancas (pages/tcc1/bancas.html) também é público: paineltcc_cronograma
 -- devolve dia, horário, sala, projeto, alunos, orientador e avaliadores, só com nomes.
 --
 -- A página do grupo (pages/tcc1/grupo.html) tem login próprio: paineltcc_grupo_entrar
--- devolve um token que só alcança aquele projeto. O grupo escolhe orientador e membros
--- entre os professores e alunos que o painel já cadastrou no período, e tudo o que ele
--- grava aparece no painel, que continua podendo editar.
+-- devolve um token que só alcança aquele projeto. O grupo informa tema e resumo, e o que
+-- ele grava aparece no painel, que continua podendo editar. Orientador e membros o grupo só
+-- consulta: quem escolhe o orientador e põe e tira aluno de um grupo é o painel.
 --
 -- Objetos NOVOS: prefixo paineltcc_. Não depende de hubtcc_ nem de hubbanca_.
 -- Idempotente e sem drop de tabela ou de dado (só saem as assinaturas antigas de
--- paineltcc_projeto_salvar e de paineltcc_banca_salvar, e paineltcc_orientador_conflito). Aplicar com psql -U postgres -d aulas -v ON_ERROR_STOP=1 -f.
+-- paineltcc_projeto_salvar, de paineltcc_banca_salvar, de paineltcc_grupo_salvar e de
+-- paineltcc_subir_parte, mais paineltcc_orientador_conflito, paineltcc_formulario e
+-- paineltcc_entregar, que deixaram de existir). Aplicar com psql -U postgres -d aulas -v ON_ERROR_STOP=1 -f.
 
 begin;
 
@@ -170,6 +176,22 @@ create table if not exists public.paineltcc_entregas (
   enviado_em   timestamptz not null default now()
 );
 create index if not exists paineltcc_entregas_projeto on public.paineltcc_entregas (projeto_id, tipo, enviado_em desc);
+
+-- O depósito já foi aberto alguma vez? Separa "ainda não aberto" de "fechado": só depois de
+-- aberto e fechado é que o grupo sem envio perdeu o prazo.
+alter table public.paineltcc_periodos
+  add column if not exists parcial_abriu boolean not null default false,
+  add column if not exists final_abriu   boolean not null default false;
+update public.paineltcc_periodos pe
+   set parcial_abriu = true
+ where not parcial_abriu
+   and (parcial_aberta or exists (select 1 from public.paineltcc_entregas e join public.paineltcc_projetos p on p.id = e.projeto_id
+                                   where p.periodo = pe.slug and e.tipo = 'parcial'));
+update public.paineltcc_periodos pe
+   set final_abriu = true
+ where not final_abriu
+   and (final_aberta or exists (select 1 from public.paineltcc_entregas e join public.paineltcc_projetos p on p.id = e.projeto_id
+                                 where p.periodo = pe.slug and e.tipo = 'final'));
 
 create table if not exists public.paineltcc_bancas (
   id            uuid primary key default gen_random_uuid(),
@@ -822,7 +844,8 @@ language sql security definer stable set search_path = public, pg_temp as $$
       from public.paineltcc_periodos where slug = p_periodo), false)
 $$;
 
--- Abre, fecha e define o prazo das duas entregas do período.
+-- Abre, fecha e define o prazo dos dois depósitos do período. Abrir marca que o depósito
+-- já esteve aberto (*_abriu), e isso não volta atrás ao fechar.
 create or replace function public.paineltcc_periodo_salvar(p_token text, p_periodo text,
                                                            p_parcial_aberta boolean, p_parcial_prazo timestamptz,
                                                            p_final_aberta boolean, p_final_prazo timestamptz)
@@ -834,7 +857,9 @@ begin
   end if;
   update paineltcc_periodos
      set parcial_aberta = coalesce(p_parcial_aberta, false), parcial_prazo = p_parcial_prazo,
-         final_aberta   = coalesce(p_final_aberta, false),   final_prazo   = p_final_prazo
+         final_aberta   = coalesce(p_final_aberta, false),   final_prazo   = p_final_prazo,
+         parcial_abriu  = parcial_abriu or coalesce(p_parcial_aberta, false),
+         final_abriu    = final_abriu or coalesce(p_final_aberta, false)
    where slug = p_periodo;
   if not found then
     return jsonb_build_object('ok', false, 'erro', 'Período não cadastrado.');
@@ -842,50 +867,40 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- Dados públicos do formulário de entrega. Os projetos só saem com a entrega aberta.
-create or replace function public.paineltcc_formulario(p_periodo text, p_tipo text)
-returns jsonb
-language plpgsql security definer stable set search_path = public, pg_temp as $$
-declare per record; v_aberta boolean;
-begin
-  select * into per from paineltcc_periodos where slug = p_periodo;
-  if per.slug is null or p_tipo not in ('parcial', 'final') then
-    return jsonb_build_object('ok', false, 'erro', 'Entrega não encontrada.');
-  end if;
-  v_aberta := paineltcc_aberta(per.slug, p_tipo);
-  return jsonb_build_object(
-    'ok', true, 'rotulo', per.rotulo, 'aberta', v_aberta,
-    'prazo', case p_tipo when 'parcial' then per.parcial_prazo else per.final_prazo end,
-    'projetos', case when not v_aberta then '[]'::jsonb else (
-      select coalesce(jsonb_agg(jsonb_build_object(
-               'id', p.id, 'titulo', coalesce(p.titulo, paineltcc_grupo_rotulo(p.numero)),
-               'alunos', (select coalesce(jsonb_agg(a.nome order by a.nome), '[]'::jsonb)
-                            from paineltcc_projeto_alunos pa join paineltcc_alunos a on a.id = pa.aluno_id
-                           where pa.projeto_id = p.id)
-             ) order by coalesce(p.titulo, paineltcc_grupo_rotulo(p.numero))), '[]'::jsonb)
-        from paineltcc_projetos p where p.periodo = per.slug) end);
-end $$;
+-- O formulário público de entrega, sem login, saiu: o depósito passou para a página do grupo.
+drop function if exists public.paineltcc_formulario(text, text);
+drop function if exists public.paineltcc_entregar(text, text, uuid, text, text, text);
 
--- Recebe o PDF em partes de até 8 MB (o proxy corta corpo que demora mais de 60 s).
+-- Recebe o PDF em partes de até 8 MB (o proxy corta corpo que demora mais de 60 s), só de
+-- grupo com sessão aberta e com um depósito do período recebendo envios. Só PDF, até 150 MB.
 -- Caminho: <periodo>/<uuid>.pdf, sorteado pelo navegador. A última parte junta o arquivo.
--- Erros saem por raise, que é como js/api_aulas.js os lê.
-create or replace function public.paineltcc_subir_parte(p_caminho text, p_parte int, p_total int, p_conteudo text)
+-- Erros saem por raise, que é como js/api_aulas.js os lê. A assinatura antiga, sem token,
+-- sai para não sobrar envio sem login.
+drop function if exists public.paineltcc_subir_parte(text, int, int, text);
+create or replace function public.paineltcc_subir_parte(p_caminho text, p_parte int, p_total int, p_conteudo text, p_token text)
 returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_per  text := split_part(coalesce(p_caminho, ''), '/', 1);
+  v_proj uuid := paineltcc_grupo_do_token(p_token);
   v_bin  bytea;
   v_qtd  int;
   v_tam  bigint;
 begin
+  if v_proj is null then
+    raise exception 'Sessão expirada. Entre de novo.';
+  end if;
   if coalesce(p_caminho, '') !~ '^[0-9]{4}-[12]/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$' then
     raise exception 'Arquivo inválido. Envie o PDF de novo.';
   end if;
   if p_total is null or p_total not between 1 and 20 or p_parte is null or p_parte not between 1 and p_total then
     raise exception 'Arquivo inválido. Envie o PDF de novo.';
   end if;
+  if not exists (select 1 from paineltcc_projetos where id = v_proj and periodo = v_per) then
+    raise exception 'Arquivo inválido. Envie o PDF de novo.';
+  end if;
   if not (paineltcc_aberta(v_per, 'parcial') or paineltcc_aberta(v_per, 'final')) then
-    raise exception 'A entrega está fechada.';
+    raise exception 'O depósito está fechado.';
   end if;
   if exists (select 1 from paineltcc_arquivos where caminho = p_caminho) then
     raise exception 'Este arquivo já foi enviado.';
@@ -923,9 +938,9 @@ begin
 
   select count(*), coalesce(sum(length(conteudo)), 0) into v_qtd, v_tam
     from paineltcc_partes where caminho = p_caminho and parte between 1 and p_total;
-  if v_tam > 100 * 1024 * 1024 then
+  if v_tam > 150 * 1024 * 1024 then
     delete from paineltcc_partes where caminho = p_caminho;
-    raise exception 'O PDF passa de 100 MB. Comprima o arquivo e tente de novo.';
+    raise exception 'O PDF passa de 150 MB. Comprima o arquivo e tente de novo.';
   end if;
   if v_qtd < p_total then
     return jsonb_build_object('caminho', p_caminho, 'completo', false, 'recebidas', v_qtd);
@@ -938,40 +953,67 @@ begin
   return jsonb_build_object('caminho', p_caminho, 'completo', true, 'tamanho', v_tam);
 end $$;
 
--- Registra a entrega: liga o PDF já enviado a um projeto do período.
-create or replace function public.paineltcc_entregar(p_periodo text, p_tipo text, p_projeto uuid,
-                                                     p_arquivo text, p_nome_arquivo text, p_enviado_por text)
+-- Registra o depósito do grupo: liga o PDF já enviado ao projeto do token. p_tipo é
+-- 'parcial' (depósito intermediário) ou 'final'. Só com o depósito aberto e dentro do prazo.
+create or replace function public.paineltcc_grupo_entregar(p_token text, p_tipo text, p_arquivo text, p_nome_arquivo text)
 returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_quem text := paineltcc_texto(p_enviado_por); v_titulo text; v_versao int; v_quando timestamptz;
+declare v_proj uuid := paineltcc_grupo_do_token(p_token); v_periodo text; v_numero int; v_versao int; v_quando timestamptz;
         v_nome text := coalesce(nullif(left(regexp_replace(coalesce(p_nome_arquivo, ''), '[^[:alnum:]._ -]', '_', 'g'), 150), ''), 'trabalho.pdf');
 begin
-  if p_tipo not in ('parcial', 'final') or not paineltcc_aberta(p_periodo, p_tipo) then
-    return jsonb_build_object('ok', false, 'erro', 'A entrega está fechada.');
+  if v_proj is null then
+    return jsonb_build_object('ok', false, 'sessao', false, 'erro', 'Sessão expirada. Entre de novo.');
   end if;
-  select coalesce(titulo, paineltcc_grupo_rotulo(numero)) into v_titulo
-    from paineltcc_projetos where id = p_projeto and periodo = p_periodo;
-  if v_titulo is null then
-    return jsonb_build_object('ok', false, 'erro', 'Escolha o projeto na lista.');
+  select periodo, numero into v_periodo, v_numero from paineltcc_projetos where id = v_proj;
+  if p_tipo is null or p_tipo not in ('parcial', 'final') or not paineltcc_aberta(v_periodo, p_tipo) then
+    return jsonb_build_object('ok', false, 'erro', 'O depósito está fechado.');
   end if;
-  if v_quem is null or char_length(v_quem) < 3 or char_length(v_quem) > 200 then
-    return jsonb_build_object('ok', false, 'erro', 'Informe o seu nome completo.');
-  end if;
-  if split_part(coalesce(p_arquivo, ''), '/', 1) <> p_periodo
+  if split_part(coalesce(p_arquivo, ''), '/', 1) <> v_periodo
      or not exists (select 1 from paineltcc_arquivos where caminho = p_arquivo) then
     return jsonb_build_object('ok', false, 'erro', 'O PDF não chegou. Envie de novo.');
   end if;
 
   insert into paineltcc_entregas (projeto_id, tipo, arquivo, nome_arquivo, enviado_por)
-  values (p_projeto, p_tipo, p_arquivo, v_nome, v_quem)
+  values (v_proj, p_tipo, p_arquivo, v_nome, paineltcc_grupo_rotulo(v_numero))
   returning enviado_em into v_quando;
-  select count(*) into v_versao from paineltcc_entregas where projeto_id = p_projeto and tipo = p_tipo;
+  select count(*) into v_versao from paineltcc_entregas where projeto_id = v_proj and tipo = p_tipo;
 
-  return jsonb_build_object('ok', true, 'titulo', v_titulo, 'tipo', p_tipo, 'versao', v_versao,
-                            'nome_arquivo', v_nome, 'enviado_por', v_quem, 'enviado_em', v_quando);
+  return jsonb_build_object('ok', true, 'tipo', p_tipo, 'versao', v_versao, 'nome_arquivo', v_nome, 'enviado_em', v_quando);
 exception when unique_violation then
   return jsonb_build_object('ok', false, 'erro', 'Este PDF já foi registrado.');
 end $$;
+
+-- Os dois depósitos como o grupo os vê, o intermediário primeiro. 'estado':
+--   aberta    recebendo envio agora (marcado no painel e dentro do prazo)
+--   entregue  fechado, e o grupo enviou
+--   perdida   fechado depois de ter estado aberto, e o grupo não enviou
+--   fechada   o painel ainda não abriu
+-- 'envio' é a versão mais recente, ou nulo. Fechada para a API: quem chama é paineltcc_grupo_dados.
+create or replace function public.paineltcc_entregas_do_grupo(p_projeto uuid)
+returns jsonb
+language sql security definer stable set search_path = public, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'tipo', t.tipo, 'prazo', t.prazo,
+           'estado', case when t.aberta then 'aberta'
+                          when u.arquivo is not null then 'entregue'
+                          when t.abriu then 'perdida'
+                          else 'fechada' end,
+           'envio', case when u.arquivo is null then null else jsonb_build_object(
+                      'arquivo', u.arquivo, 'nome_arquivo', u.nome_arquivo, 'enviado_em', u.enviado_em, 'versao', u.versoes) end
+         ) order by t.ordem), '[]'::jsonb)
+    from public.paineltcc_projetos p
+    join public.paineltcc_periodos per on per.slug = p.periodo
+    cross join lateral (values
+      (1, 'parcial', per.parcial_aberta and now() <= coalesce(per.parcial_prazo, 'infinity'), per.parcial_abriu or per.parcial_aberta, per.parcial_prazo),
+      (2, 'final',   per.final_aberta   and now() <= coalesce(per.final_prazo, 'infinity'),   per.final_abriu or per.final_aberta,     per.final_prazo)
+    ) t(ordem, tipo, aberta, abriu, prazo)
+    left join lateral (
+      select e.arquivo, e.nome_arquivo, e.enviado_em, count(*) over () as versoes
+        from public.paineltcc_entregas e
+       where e.projeto_id = p.id and e.tipo = t.tipo
+       order by e.enviado_em desc limit 1) u on true
+   where p.id = p_projeto
+$$;
 
 -- GET /rpc/paineltcc_pdf?p_caminho=... devolve o PDF de uma entrega registrada.
 -- O caminho é um uuid sorteado e não há listagem pública.
@@ -1030,10 +1072,9 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- O que a página do grupo mostra: o cadastro do próprio grupo e as duas listas de
--- escolha, que são os alunos e os professores que o painel cadastrou no período.
--- Só nomes saem daqui; e-mail fica no painel. De quem já está em outro grupo sai
--- apenas a marca 'ocupado'.
+-- O que a página do grupo mostra: o cadastro do próprio grupo, os nomes do orientador e
+-- dos membros (definidos no painel, só para consulta) e os dois depósitos
+-- (paineltcc_entregas_do_grupo). Só nomes saem daqui; e-mail fica no painel.
 create or replace function public.paineltcc_grupo_dados(p_token text)
 returns jsonb
 language plpgsql security definer stable set search_path = public, pg_temp as $$
@@ -1050,34 +1091,32 @@ begin
     'periodo', jsonb_build_object('slug', per.slug, 'rotulo', per.rotulo, 'max_alunos', per.max_alunos),
     'grupo', jsonb_build_object(
                'numero', proj.numero, 'rotulo', paineltcc_grupo_rotulo(proj.numero),
-               'titulo', proj.titulo, 'resumo', proj.resumo, 'orientador', proj.orientador_id,
-               'alunos', (select coalesce(jsonb_agg(pa.aluno_id), '[]'::jsonb)
-                            from paineltcc_projeto_alunos pa where pa.projeto_id = proj.id),
+               'titulo', proj.titulo, 'resumo', proj.resumo,
+               'orientador', (select nome from paineltcc_professores where id = proj.orientador_id),
+               'membros', (select coalesce(jsonb_agg(a.nome order by a.nome), '[]'::jsonb)
+                             from paineltcc_projeto_alunos pa join paineltcc_alunos a on a.id = pa.aluno_id
+                            where pa.projeto_id = proj.id),
                'salvo_em', proj.grupo_em),
-    'alunos', (select coalesce(jsonb_agg(jsonb_build_object(
-                        'id', a.id, 'nome', a.nome,
-                        'ocupado', exists (select 1 from paineltcc_projeto_alunos pa
-                                            where pa.aluno_id = a.id and pa.projeto_id <> proj.id)
-                      ) order by a.nome), '[]'::jsonb)
-                 from paineltcc_alunos a where a.periodo = per.slug),
-    'professores', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nome', nome) order by nome), '[]'::jsonb)
-                      from paineltcc_professores where periodo = per.slug)
+    'entregas', paineltcc_entregas_do_grupo(proj.id)
   );
 end $$;
 
--- O grupo grava tema, resumo, orientador e membros do próprio projeto, e só dele:
--- o projeto vem do token, nunca de um parâmetro.
-create or replace function public.paineltcc_grupo_salvar(p_token text, p_titulo text, p_resumo text,
-                                                         p_alunos uuid[], p_orientador uuid)
+-- O grupo grava tema e resumo do próprio projeto, e só dele: o projeto vem do token, nunca
+-- de um parâmetro. Orientador e membros não passam por aqui, porque quem os define é o
+-- painel; a gravação mantém os que o projeto já tem. A assinatura antiga, que recebia a
+-- lista de alunos e o orientador, sai para o grupo não ter por onde alterá-los.
+drop function if exists public.paineltcc_grupo_salvar(text, text, text, uuid[], uuid);
+create or replace function public.paineltcc_grupo_salvar(p_token text, p_titulo text, p_resumo text)
 returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_id uuid := paineltcc_grupo_do_token(p_token); v_periodo text;
+declare v_id uuid := paineltcc_grupo_do_token(p_token); v_periodo text; v_orientador uuid; v_alunos uuid[];
 begin
   if v_id is null then
     return jsonb_build_object('ok', false, 'sessao', false, 'erro', 'Sessão expirada. Entre de novo.');
   end if;
-  select periodo into v_periodo from paineltcc_projetos where id = v_id;
-  return paineltcc_projeto_aplicar(v_periodo, v_id, p_titulo, p_resumo, p_alunos, p_orientador, true);
+  select periodo, orientador_id into v_periodo, v_orientador from paineltcc_projetos where id = v_id for update;
+  v_alunos := array(select aluno_id from paineltcc_projeto_alunos where projeto_id = v_id);
+  return paineltcc_projeto_aplicar(v_periodo, v_id, p_titulo, p_resumo, v_alunos, v_orientador, true);
 end $$;
 
 -- ---------------------------------------------------------------- grants
@@ -1094,6 +1133,7 @@ revoke all on function public.paineltcc_grupo_usuario(int) from public, anon, au
 revoke all on function public.paineltcc_grupo_senha(int, text) from public, anon, authenticated;
 revoke all on function public.paineltcc_grupo_do_token(text) from public, anon, authenticated;
 revoke all on function public.paineltcc_projeto_aplicar(text, uuid, text, text, uuid[], uuid, boolean) from public, anon, authenticated;
+revoke all on function public.paineltcc_entregas_do_grupo(uuid) from public, anon, authenticated;
 
 do $$
 declare f text;
@@ -1111,14 +1151,13 @@ begin
     'paineltcc_sala_salvar(text, text, uuid, text)',
     'paineltcc_cronograma(text)',
     'paineltcc_periodo_salvar(text, text, boolean, timestamptz, boolean, timestamptz)',
-    'paineltcc_formulario(text, text)',
-    'paineltcc_subir_parte(text, int, int, text)',
-    'paineltcc_entregar(text, text, uuid, text, text, text)',
+    'paineltcc_subir_parte(text, int, int, text, text)',
+    'paineltcc_grupo_entregar(text, text, text, text)',
     'paineltcc_pdf(text)',
     'paineltcc_grupo_entrar(text, text, text)',
     'paineltcc_grupo_sair(text)',
     'paineltcc_grupo_dados(text)',
-    'paineltcc_grupo_salvar(text, text, text, uuid[], uuid)'] loop
+    'paineltcc_grupo_salvar(text, text, text)'] loop
     execute format('revoke all on function public.%s from public', f);
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;

@@ -37,15 +37,16 @@ mesmo do `aulas_mackenzie`, em projeto separado.
   ajustes, nota final, liberação e token do grupo), lida por `pages/tcc2/entrega/resultado.html`.
 - O Painel de TCCs (`postgrest/paineltcc.sql`, prefixo `paineltcc_`) concentra o TCC a partir de 2027.1: alunos,
   projetos e professores orientadores por período, orientação, bancas (com o período de bancas do semestre e a
-  checagem de conflito de horário) e as entregas parcial e final. `pages/painel_tccs.html` (entrada) e
+  checagem de conflito de horário) e os depósitos intermediário e final. `pages/painel_tccs.html` (entrada) e
   `pages/painel_tccs_<ano>_<sem>.html` (painel de cada período) usam as RPCs com token;
-  `pages/tcc1/entrega/` usa `paineltcc_formulario`, `paineltcc_subir_parte` e `paineltcc_entregar` sem token.
+  Os depósitos ficam na área do grupo e pedem o token do grupo: `paineltcc_subir_parte` (só PDF, até 150 MB) e
+  `paineltcc_grupo_entregar`. O formulário público antigo (`paineltcc_formulario`, `paineltcc_entregar`) saiu.
   Os PDFs ficam em `paineltcc_arquivos` e saem por `GET /rpc/paineltcc_pdf?p_caminho=<periodo>/<uuid>.pdf`.
   As salas do período ficam em `paineltcc_salas`; a banca aponta para a sala e uma sala recebe uma banca por
   horário. `pages/tcc1/bancas.html` é o cronograma público, que lê `paineltcc_cronograma` sem token.
   Cada projeto é um grupo com login próprio (`grupo01`, senha `g01` + ano): `pages/tcc1/grupo.html` usa
   `paineltcc_grupo_entrar`, `paineltcc_grupo_dados` e `paineltcc_grupo_salvar`, com um token que só alcança o
-  projeto do grupo, para informar tema, resumo, orientador e membros.
+  projeto do grupo, para informar tema e resumo. Orientador e membros o grupo só consulta: quem os define é o painel.
   Não depende de `hubtcc_` nem de `hubbanca_`. Depois do schema, crie a conta de acesso com
   `postgrest/paineltcc-admin.sql`, passando a senha na linha de comando:
   `psql ... -v ON_ERROR_STOP=1 -v senha='<senha>' -f postgrest/paineltcc-admin.sql`.

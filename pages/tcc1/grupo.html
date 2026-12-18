@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>Área do grupo - TCC1 2027.1</title>
-  <meta name="description" content="Área do grupo do TCC1 2027.1: tema, resumo, orientador e membros do trabalho.">
+  <meta name="description" content="Área do grupo do TCC1 2027.1: tema e resumo do trabalho, orientador, membros e os depósitos em PDF.">
   <!-- Bootstrap 5 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <!-- Font Awesome -->
@@ -53,7 +53,7 @@
             <span aria-current="page">Área do grupo</span>
           </nav>
           <h1 class="ptcc-hero__titulo">Área do grupo <span class="ptcc-hero__selo" id="grupo-selo" hidden></span></h1>
-          <p class="ptcc-hero__sub mb-0">Tema, resumo, orientador e membros do TCC</p>
+          <p class="ptcc-hero__sub mb-0">Tema, resumo e depósitos do TCC</p>
         </div>
         <button type="button" id="grupo-sair" class="btn btn-sm btn-outline-light rounded-pill" hidden>
           <i class="fas fa-right-from-bracket me-1" aria-hidden="true"></i> Sair
@@ -94,15 +94,40 @@
           <section class="ptcc-card ptcc-grupo__resumo">
             <div class="ptcc-card__body">
               <h2 class="ptcc-card__titulo mb-2">Cadastro do grupo</h2>
-              <p class="ptcc-sub mb-0">Preencha o que o grupo já definiu e salve. O cadastro pode ser alterado depois, e o
+              <p class="ptcc-sub mb-0">Informe o tema e o resumo do trabalho e salve. O cadastro pode ser alterado depois, e o
                 professor da disciplina vê cada gravação e pode ajustar os dados.</p>
               <div class="ptcc-progresso">
-                <div class="ptcc-progresso__texto"><span>Itens preenchidos</span><span id="grupo-progresso-texto">0 de 4</span></div>
+                <div class="ptcc-progresso__texto"><span>Itens preenchidos</span><span id="grupo-progresso-texto">0 de 2</span></div>
                 <div class="ptcc-progresso__trilho" id="grupo-progresso" role="progressbar" aria-label="Itens preenchidos"
-                  aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">
+                  aria-valuemin="0" aria-valuemax="2" aria-valuenow="0">
                   <div class="ptcc-progresso__barra" id="grupo-progresso-barra" style="width:0%"></div>
                 </div>
               </div>
+            </div>
+          </section>
+
+          <!-- Orientador e membros: só consulta. Quem define os dois é o professor, no painel. -->
+          <section class="ptcc-card" aria-labelledby="grupo-fixos-titulo">
+            <header class="ptcc-card__head">
+              <h2 class="ptcc-card__titulo" id="grupo-fixos-titulo">Orientador e membros</h2>
+              <span class="ptcc-chip ptcc-chip--off"><i class="fas fa-lock" aria-hidden="true"></i>Definidos pelo professor</span>
+            </header>
+            <div class="ptcc-card__body">
+              <dl class="ptcc-fixos">
+                <div>
+                  <dt>Orientador</dt>
+                  <dd id="grupo-orientador"></dd>
+                </div>
+                <div>
+                  <dt>Membros</dt>
+                  <dd>
+                    <ul class="ptcc-membros" id="grupo-membros" hidden></ul>
+                    <span class="ptcc-fixos__falta" id="grupo-membros-vazio" hidden>Ainda não definidos</span>
+                  </dd>
+                </div>
+              </dl>
+              <p class="ptcc-sub mb-0">Quem escolhe o orientador e os membros é o professor da disciplina. Se algo estiver
+                errado, avise o professor.</p>
             </div>
           </section>
 
@@ -134,34 +159,19 @@
             </div>
           </section>
 
-          <section class="ptcc-card ptcc-passo" data-passo="orientador">
-            <header class="ptcc-card__head">
-              <h2 class="ptcc-card__titulo ptcc-passo__titulo"><span class="ptcc-passo__n" aria-hidden="true">3</span><label for="grupo-orientador">Orientador</label></h2>
-              <span data-estado="orientador"></span>
-            </header>
-            <div class="ptcc-card__body">
-              <select class="form-select" id="grupo-orientador" aria-describedby="grupo-orientador-ajuda"></select>
-              <div class="ptcc-passo__rodape"><span id="grupo-orientador-ajuda"></span></div>
-            </div>
-          </section>
-
-          <section class="ptcc-card ptcc-passo" data-passo="membros">
-            <header class="ptcc-card__head">
-              <h2 class="ptcc-card__titulo ptcc-passo__titulo"><span class="ptcc-passo__n" aria-hidden="true">4</span><span id="grupo-membros-titulo">Membros</span></h2>
-              <span data-estado="membros"></span>
-            </header>
-            <div class="ptcc-card__body">
-              <div class="ptcc-membros" id="grupo-membros" role="group" aria-labelledby="grupo-membros-titulo"
-                aria-describedby="grupo-membros-ajuda"></div>
-              <div class="ptcc-passo__rodape"><span id="grupo-membros-ajuda"></span></div>
-            </div>
-          </section>
-
           <div class="ptcc-salvar">
             <button type="submit" class="btn btn-ptcc" id="grupo-salvar"><i class="fas fa-floppy-disk me-1" aria-hidden="true"></i> Salvar cadastro</button>
             <span id="grupo-recado" class="small" role="status"></span>
           </div>
         </form>
+
+        <!-- Depósitos: o grupo envia o PDF quando o professor abre o depósito no painel.
+             Os dois cartões são montados por js/painel-tccs-grupo.js. -->
+        <section class="ptcc-depositos" id="grupo-depositos" aria-labelledby="grupo-depositos-titulo" hidden>
+          <h2 class="ptcc-depositos__titulo" id="grupo-depositos-titulo">Depósitos</h2>
+          <p class="ptcc-sub">O envio fica liberado quando o professor da disciplina abre o depósito. Só PDF, com até 150 MB.</p>
+          <div class="ptcc-depositos__grade" id="grupo-depositos-lista"></div>
+        </section>
       </section>
 
       <noscript>

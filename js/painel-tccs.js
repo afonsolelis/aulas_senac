@@ -3,10 +3,10 @@
  * Duas páginas usam este arquivo, com o mesmo formulário de login:
  *   pages/painel_tccs.html             um cartão a.ptcc-periodo[data-periodo] por período, com o resumo dele;
  *   pages/painel_tccs_<ano>_<sem>.html  um .painel-periodo[data-periodo], que vira o painel completo:
- *                                       visão geral, alunos, projetos, professores, salas, orientação, bancas e entregas.
+ *                                       visão geral, alunos, projetos, professores, salas, orientação, bancas e depósitos.
  * As bancas são organizadas num calendário de horários, por arrastar e soltar, e cada movimento é gravado na hora.
- * Cada projeto é um grupo, com login próprio: o que o grupo grava em pages/tcc1/grupo.html (tema, resumo,
- * orientador e membros) aparece aqui, e o painel continua podendo editar tudo.
+ * Cada projeto é um grupo, com login próprio: o que o grupo grava em pages/tcc1/grupo.html (tema e resumo)
+ * aparece aqui, e o painel continua podendo editar tudo. Orientador e membros são definidos só no painel.
  * A seção aberta do painel fica no hash da URL (#bancas), então recarregar e voltar funcionam.
  *
  * Fala com o PostgREST do Senac pelas RPCs paineltcc_* (postgrest/paineltcc.sql), usando
@@ -22,13 +22,15 @@
       vazio: 'Nenhum aluno cadastrado.', descricao: 'Cada aluno entra em no máximo um projeto.' },
     projetos: { rotulo: 'Projetos', um: 'projeto', api: 'projeto', botao: 'Criar grupo', icone: 'fa-diagram-project',
       vazio: 'Nenhum grupo criado.',
-      descricao: 'Cada projeto é um grupo com login próprio. O grupo informa tema, resumo, orientador e membros na página dele, e você ajusta aqui.' },
+      descricao: 'Cada projeto é um grupo com login próprio. O grupo informa o tema e o resumo na página dele, e você ajusta aqui. O orientador e os membros de cada grupo são definidos só neste painel.' },
     professores: { rotulo: 'Professores orientadores', um: 'professor orientador', api: 'professor', botao: 'Cadastrar professor',
       icone: 'fa-chalkboard-user', vazio: 'Nenhum professor orientador cadastrado.', descricao: 'Quem orienta projetos e compõe as bancas do período.' },
     salas: { rotulo: 'Salas', um: 'sala', api: 'sala', botao: 'Cadastrar sala', icone: 'fa-door-open',
       vazio: 'Nenhuma sala cadastrada.', descricao: 'Onde as bancas acontecem. Uma sala recebe uma banca por horário.' }
   };
-  var ENTREGAS = [{ tipo: 'parcial', rotulo: 'Entrega parcial', curto: 'Parcial' }, { tipo: 'final', rotulo: 'Entrega final', curto: 'Final' }];
+  // Os dois depósitos que o grupo envia pela área dele. 'parcial' e 'final' são os tipos gravados no banco.
+  var ENTREGAS = [{ tipo: 'parcial', rotulo: 'Depósito intermediário', curto: 'Intermediário', nome: 'depósito intermediário' },
+    { tipo: 'final', rotulo: 'Depósito final', curto: 'Final', nome: 'depósito final' }];
 
   // Navegação do painel: itens com `grupo` são só rótulos.
   var SECOES = [
@@ -41,7 +43,7 @@
     { grupo: 'Acompanhamento' },
     { id: 'orientacao', rotulo: 'Orientação', icone: 'fa-people-arrows' },
     { id: 'bancas', rotulo: 'Bancas', icone: 'fa-calendar-days' },
-    { id: 'entregas', rotulo: 'Entregas', icone: 'fa-file-arrow-up' }
+    { id: 'entregas', rotulo: 'Depósitos', icone: 'fa-file-arrow-up' }
   ];
   function secaoValida(id) { return SECOES.some(function (s) { return s.id === id; }); }
 
@@ -213,8 +215,7 @@
     var ultimoLugar = null;      // { data, slot } da última banca marcada, sugerido na próxima
     var recadoBancas = null;     // { erro, texto } mostrado no quadro de bancas
     var avisoEntregas = '';
-    var formularios = { parcial: raiz.getAttribute('data-form-parcial'), final: raiz.getAttribute('data-form-final'),
-      grupo: raiz.getAttribute('data-form-grupo'), bancas: raiz.getAttribute('data-form-bancas') };
+    var formularios = { grupo: raiz.getAttribute('data-form-grupo'), bancas: raiz.getAttribute('data-form-bancas') };
 
     async function carregar() {
       if (!dados) raiz.replaceChildren(el('p', { class: 'text-muted small mb-0', text: 'Carregando…' }));
@@ -289,7 +290,7 @@
     }
     function estadoEntrega(e) {
       var prazo = per[e.tipo + '_prazo'];
-      if (!per[e.tipo + '_aberta']) return { tipo: 'off', texto: 'Fechada', icone: 'fa-lock', recebendo: false };
+      if (!per[e.tipo + '_aberta']) return { tipo: 'off', texto: 'Fechado', icone: 'fa-lock', recebendo: false };
       if (prazo && new Date(prazo) < new Date()) return { tipo: 'warn', texto: 'Prazo encerrado', icone: 'fa-clock', recebendo: false };
       return { tipo: 'ok', texto: 'Recebendo envios', icone: 'fa-lock-open', recebendo: true };
     }
@@ -312,8 +313,8 @@
       else mais(dados.bancas.filter(function (b) { return !b.sala; }).length, 'banca sem sala', 'bancas sem sala', 'bancas');
       ENTREGAS.forEach(function (e) {
         if (!per[e.tipo + '_aberta']) return;
-        mais(dados.projetos.length - entregaram(e.tipo), 'projeto ainda não enviou a entrega ' + e.tipo,
-          'projetos ainda não enviaram a entrega ' + e.tipo, 'entregas');
+        mais(dados.projetos.length - entregaram(e.tipo), 'grupo ainda não enviou o ' + e.nome,
+          'grupos ainda não enviaram o ' + e.nome, 'entregas');
       });
       return lista;
     }
@@ -351,7 +352,7 @@
         [soIcone(nomeIcone)]);
     }
 
-    // Link para o PDF mais recente de cada entrega do projeto (a lista já vem da mais nova para a mais antiga).
+    // Link para o PDF mais recente de cada depósito do projeto (a lista já vem da mais nova para a mais antiga).
     function entregasDoProjeto(projeto) {
       var caixa = el('div', { class: 'small' });
       ENTREGAS.forEach(function (e) {
@@ -461,7 +462,7 @@
       if (naSala) pergunta += '\n\n' + plural(naSala, 'banca fica', 'bancas ficam') + ' sem sala.';
       if (tipo === 'projetos') {
         pergunta += '\n\nO login ' + item.login + ' deixa de funcionar.';
-        if (item.entregas.length || bancaDoProjeto(item.id)) pergunta += ' A banca e as entregas deste projeto também são apagadas.';
+        if (item.entregas.length || bancaDoProjeto(item.id)) pergunta += ' A banca e os depósitos deste projeto também são apagados.';
       }
       if (!window.confirm(pergunta)) return;
       var msg = await gravar('paineltcc_remover', { p_tipo: TIPOS[tipo].api, p_id: item.id });
@@ -520,7 +521,7 @@
         ? el('ul', { class: 'ptcc-lista' }, proximas.slice(0, 5).map(linhaAgenda))
         : vazio('fa-calendar-days', dados.bancas.length ? 'As bancas marcadas já aconteceram.' : 'Nenhuma banca marcada.')], true);
 
-      var cartaoEntregas = cartao('Entregas dos alunos', [botaoIr('Abrir e fechar', 'entregas')], ENTREGAS.map(function (e) {
+      var cartaoEntregas = cartao('Depósitos dos grupos', [botaoIr('Abrir e fechar', 'entregas')], ENTREGAS.map(function (e) {
         var estado = estadoEntrega(e);
         var prazo = per[e.tipo + '_prazo'];
         return el('div', { class: 'ptcc-entrega__bloco' }, [
@@ -528,7 +529,7 @@
             el('div', {}, [el('div', { class: 'ptcc-linha__titulo', text: e.rotulo }),
               el('div', { class: 'ptcc-sub', text: prazo ? 'Prazo: ' + dataHora(prazo) : 'Sem prazo definido' })]),
             chip(estado.tipo, estado.texto, estado.icone)]),
-          progresso(entregaram(e.tipo), dados.projetos.length, 'Projetos que enviaram')
+          progresso(entregaram(e.tipo), dados.projetos.length, 'Grupos que enviaram')
         ]);
       }));
 
@@ -543,7 +544,7 @@
     // ----- cadastros: alunos, projetos e professores -----
     function colunas(tipo) {
       if (tipo === 'alunos') return ['Nome', 'E-mail', 'Projeto'];
-      if (tipo === 'projetos') return ['Grupo', 'Tema', 'Alunos', 'Orientador', 'Banca', 'Entregas'];
+      if (tipo === 'projetos') return ['Grupo', 'Tema', 'Alunos', 'Orientador', 'Banca', 'Depósitos'];
       if (tipo === 'salas') return ['Sala', 'Bancas'];
       return ['Nome', 'E-mail', 'Orienta', 'Avalia'];
     }
@@ -1038,7 +1039,7 @@
       ];
     }
 
-    // ----- entregas dos alunos: abrir, fechar, prazo e o que chegou -----
+    // ----- depósitos dos grupos (intermediário e final): abrir, fechar, prazo e o que chegou -----
     function celulaEntrega(projeto, tipo) {
       var envios = projeto.entregas.filter(function (x) { return x.tipo === tipo; });
       if (!envios.length) return chip('off', 'Não enviou');
@@ -1058,17 +1059,15 @@
         return cartao(e.rotulo, [chip(estado.tipo, estado.texto, estado.icone)], [
           el('div', { class: 'form-check form-switch mb-3' }, [
             el('input', { class: 'form-check-input', type: 'checkbox', role: 'switch', id: idAberta, 'data-entrega-aberta': e.tipo, checked: !!per[e.tipo + '_aberta'] }),
-            el('label', { class: 'form-check-label', for: idAberta, text: 'Aberta para envio' })]),
+            el('label', { class: 'form-check-label', for: idAberta, text: 'Aberto para envio' })]),
           el('div', { class: 'mb-3' }, [
             el('label', { class: 'form-label', for: idPrazo, text: 'Prazo (opcional)' }),
             el('input', { class: 'form-control', type: 'datetime-local', id: idPrazo, 'data-entrega-prazo': e.tipo, value: paraCampoData(per[e.tipo + '_prazo']) })]),
-          progresso(entregaram(e.tipo), dados.projetos.length, 'Projetos que enviaram'),
-          formularios[e.tipo] ? el('p', { class: 'small mt-3 mb-0' }, [
-            el('a', { href: formularios[e.tipo], target: '_blank', rel: 'noopener' }, [icone('fa-arrow-up-right-from-square'), 'Abrir o formulário do aluno'])]) : null
+          progresso(entregaram(e.tipo), dados.projetos.length, 'Grupos que enviaram')
         ]);
       });
 
-      var salvar = el('button', { type: 'button', class: 'btn btn-ptcc', 'data-entregas-salvar': true, text: 'Salvar entregas' });
+      var salvar = el('button', { type: 'button', class: 'btn btn-ptcc', 'data-entregas-salvar': true, text: 'Salvar depósitos' });
       salvar.addEventListener('click', async function () {
         var args = { p_periodo: periodo };
         ENTREGAS.forEach(function (e) {
@@ -1079,23 +1078,24 @@
         salvar.disabled = true;
         var msg = await gravar('paineltcc_periodo_salvar', args);
         if (msg) { salvar.disabled = false; recado.className = 'small text-danger'; recado.textContent = msg; }
-        else { avisoEntregas = 'Entregas salvas.'; desenhar(); }
+        else { avisoEntregas = 'Depósitos salvos.'; desenhar(); }
       });
       if (avisoEntregas) { recado.className = 'small text-success'; recado.textContent = avisoEntregas; avisoEntregas = ''; }
 
       var recebidos = dados.projetos.length
         ? el('div', { class: 'table-responsive' }, [el('table', { class: 'table align-middle ptcc-table' }, [
-          el('thead', {}, [el('tr', {}, ['Projeto', 'Parcial', 'Final'].map(function (c) { return el('th', { scope: 'col', text: c }); }))]),
+          el('thead', {}, [el('tr', {}, ['Projeto', 'Intermediário', 'Final'].map(function (c) { return el('th', { scope: 'col', text: c }); }))]),
           el('tbody', {}, dados.projetos.map(function (p) {
             return el('tr', {}, [
               el('th', { scope: 'row', class: 'fw-semibold' }, [p.titulo, el('span', { class: 'ptcc-sub', text: nomesDosAlunos(p) || 'Sem alunos vinculados' })]),
               el('td', {}, [celulaEntrega(p, 'parcial')]),
               el('td', {}, [celulaEntrega(p, 'final')])]);
           }))])])
-        : vazio('fa-file-arrow-up', 'Crie os grupos para receber as entregas.', botaoIr('Ir para projetos', 'projetos'));
+        : vazio('fa-file-arrow-up', 'Crie os grupos para receber os depósitos.', botaoIr('Ir para projetos', 'projetos'));
 
       return [
-        topo('Entregas', 'Os alunos só veem o formulário com a entrega aberta. Sem prazo, ela fica aberta até você fechar. Cada envio vira uma versão nova, e vale a mais recente.'),
+        topo('Depósitos', 'Cada grupo envia o PDF pela área do grupo, e só com o depósito aberto. Sem prazo, ele fica aberto até você fechar. ' +
+          'Fechado, o grupo que enviou vê o envio registrado, e o que não enviou vê que perdeu o prazo. Só PDF, com até 150 MB; cada envio vira uma versão nova, e vale a mais recente.'),
         el('div', { class: 'ptcc-grade' }, cartoes),
         el('div', { class: 'ptcc-salvar mb-4' }, [salvar, recado]),
         cartao('Recebidos por projeto', null, [recebidos], true)

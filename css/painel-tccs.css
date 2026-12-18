@@ -1160,18 +1160,147 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Orientador e membros: o grupo só consulta, quem define é o painel. */
+.ptcc-fixos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1rem 2rem;
+  margin: 0 0 1rem;
+}
+
+.ptcc-fixos dt {
+  margin-bottom: 0.25rem;
+  color: var(--ptcc-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.ptcc-fixos dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ptcc-fixos__falta {
+  color: var(--ptcc-muted);
+  font-style: italic;
+  font-weight: 400;
+}
+
 .ptcc-membros {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
-  gap: 0.4rem 1rem;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.ptcc-membros .form-check {
-  margin-bottom: 0;
+/* ---------- área do grupo: depósitos intermediário e final ---------- */
+.ptcc-depositos {
+  margin-top: 2.25rem;
 }
 
-.ptcc-membros .form-check-input:disabled ~ .form-check-label {
-  opacity: 0.6;
+.ptcc-depositos__titulo {
+  margin-bottom: 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.ptcc-depositos__grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.ptcc-depositos__grade > .ptcc-card + .ptcc-card {
+  margin-top: 0;
+}
+
+.ptcc-chip--danger {
+  background: var(--ptcc-danger);
+  color: #fff;
+}
+
+.ptcc-deposito__prazo,
+.ptcc-deposito__alerta {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.92rem;
+}
+
+.ptcc-deposito__prazo i,
+.ptcc-deposito__alerta i {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+}
+
+.ptcc-deposito__prazo i {
+  color: var(--ptcc-muted);
+}
+
+.ptcc-deposito__alerta {
+  color: var(--ptcc-danger);
+  font-weight: 600;
+}
+
+.ptcc-deposito__envio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--ptcc-line);
+  border-radius: 12px;
+  background: var(--ptcc-surface);
+}
+
+.ptcc-deposito__envio > i {
+  color: var(--ptcc-danger);
+  font-size: 1.4rem;
+}
+
+.ptcc-deposito__envio > div {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.ptcc-deposito__envio strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.ptcc-deposito__form .ptcc-progresso__trilho {
+  margin: 0.75rem 0 0;
+}
+
+.ptcc-deposito__form .btn {
+  margin-top: 0.9rem;
+}
+
+/* Fechado (entregue ou ainda não aberto) fica cinza; prazo perdido fica vermelho. */
+.ptcc-deposito--entregue,
+.ptcc-deposito--fechada {
+  background: #eef0f4;
+  box-shadow: none;
+}
+
+.ptcc-deposito--entregue .ptcc-card__titulo,
+.ptcc-deposito--fechada .ptcc-card__titulo {
+  color: var(--ptcc-muted);
+}
+
+.ptcc-deposito--entregue .ptcc-chip--off,
+.ptcc-deposito--fechada .ptcc-chip--off {
+  background: #dfe2e9;
+}
+
+.ptcc-deposito--perdida {
+  border-color: #f0b4ae;
+  background: var(--ptcc-danger-soft);
 }
 
 /* ---------- cronograma público das bancas (pages/tcc1/bancas.html) ---------- */
