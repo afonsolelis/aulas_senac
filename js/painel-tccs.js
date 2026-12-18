@@ -662,10 +662,11 @@
     }
 
     // ----- bancas -----
-    // Professores presentes na banca de um projeto: o orientador e os avaliadores.
+    // Professores presentes na banca de um projeto: só quem foi marcado nela. O orientador
+    // não é presença obrigatória; entra na banca quando é marcado como os demais.
     function pessoasDe(projId) {
-      var proj = projetoPorId(projId), banca = bancaDoProjeto(projId);
-      return (proj && proj.orientador ? [proj.orientador] : []).concat(banca ? banca.professores : []);
+      var banca = bancaDoProjeto(projId);
+      return banca ? banca.professores : [];
     }
     // O professor já está em outra banca (que não a do projeto) naquele dia e horário?
     function professorOcupado(profId, projId, data, slot) {
@@ -680,18 +681,19 @@
       });
     }
     // Mensagem de conflito se o projeto fosse para aquele dia e horário, ou null. É a mesma regra
-    // de paineltcc_banca_salvar, antecipada na tela; quem decide é o banco. Sem `pessoas`, vale a
-    // banca inteira do projeto: orientador, avaliadores e a sala em que ela está.
-    function conflitoNoSlot(projId, data, slot, pessoas) {
-      var nomes = (pessoas || pessoasDe(projId)).filter(function (id) { return professorOcupado(id, projId, data, slot); })
+    // de paineltcc_banca_salvar, antecipada na tela; quem decide é o banco. Vale a banca do
+    // projeto como está: os professores marcados nela e a sala.
+    function conflitoNoSlot(projId, data, slot) {
+      var nomes = pessoasDe(projId).filter(function (id) { return professorOcupado(id, projId, data, slot); })
         .map(function (id) { return nomeDe(dados.professores, id); }).filter(Boolean);
       if (nomes.length) return nomes.join(' e ') + (nomes.length > 1 ? ' já estão' : ' já está') + ' em outra banca neste horário';
-      var banca = pessoas ? null : bancaDoProjeto(projId);
+      var banca = bancaDoProjeto(projId);
       if (banca && salaOcupada(banca.sala, projId, data, slot)) return nomeDe(dados.salas, banca.sala) + ' já recebe outra banca neste horário';
       return null;
     }
 
-    // Formulário da banca: o caminho sem arrastar (teclado e celular) e onde se escolhem a sala e os avaliadores.
+    // Formulário da banca: o caminho sem arrastar (teclado e celular) e onde se escolhem a sala e os
+    // professores da banca. O orientador do projeto aparece na lista como os demais e pode ficar de fora.
     function abrirBanca(item, projetoInicial) {
       var m = garantirModal();
       m.titulo.textContent = item ? 'Editar banca' : 'Marcar banca';
@@ -713,7 +715,6 @@
         return el('option', { value: String(i), text: rotuloSlot(i), selected: i === lugar.slot });
       }));
 
-      var aviso = el('p', { class: 'small text-danger', role: 'alert', hidden: true });
       var avaliadores = el('div', {});
       var selSala = el('select', { class: 'form-select', id: 'ptcc-banca-sala', disabled: !dados.salas.length });
       var primeiraVez = true;
@@ -731,18 +732,15 @@
               selected: !ocupada && salaAtual === sl.id });
           })));
         primeiraVez = false;
-        var conflito = proj && proj.orientador ? conflitoNoSlot(proj.id, selData.value, slot, [proj.orientador]) : null;
-        aviso.textContent = conflito ? 'O orientador não pode: ' + conflito + '.' : '';
-        aviso.hidden = !conflito;
         avaliadores.replaceChildren.apply(avaliadores, dados.professores.length ? dados.professores.map(function (pr) {
           var orienta = !!proj && proj.orientador === pr.id;
-          var ocupado = !orienta && professorOcupado(pr.id, proj ? proj.id : null, selData.value, slot);
+          var ocupado = professorOcupado(pr.id, proj ? proj.id : null, selData.value, slot);
           var id = 'ptcc-av-' + pr.id;
           return el('div', { class: 'form-check' }, [
             el('input', { class: 'form-check-input', type: 'checkbox', id: id, value: pr.id,
-              checked: !orienta && !ocupado && marcados.indexOf(pr.id) >= 0, disabled: orienta || ocupado }),
+              checked: !ocupado && marcados.indexOf(pr.id) >= 0, disabled: ocupado }),
             el('label', { class: 'form-check-label', for: id,
-              text: pr.nome + (orienta ? ' (orientador do projeto)' : ocupado ? ' (em outra banca neste horário)' : '') })
+              text: pr.nome + (orienta ? ' (orientador do projeto)' : '') + (ocupado ? ' (em outra banca neste horário)' : '') })
           ]);
         }) : [el('p', { class: 'small text-muted mb-0', text: 'Cadastre os professores antes para montar a banca.' })]);
       }
@@ -758,8 +756,10 @@
         el('div', { class: 'mb-3' }, [
           el('label', { class: 'form-label', for: 'ptcc-banca-sala', text: 'Sala (opcional)' }), selSala,
           dados.salas.length ? null : el('p', { class: 'small text-muted mt-1 mb-0', text: 'Cadastre as salas na seção Salas para escolher onde a banca acontece.' })]),
-        aviso,
-        el('fieldset', { class: 'mb-1' }, [el('legend', { class: 'form-label fs-6', text: 'Professores avaliadores' }), avaliadores])
+        el('fieldset', { class: 'mb-1' }, [
+          el('legend', { class: 'form-label fs-6 mb-1', text: 'Professores da banca' }),
+          el('p', { class: 'small text-muted mb-2', text: 'O orientador não precisa estar na banca. Ele participa só se for marcado.' }),
+          avaliadores])
       );
       m.aoSalvar = async function () {
         var slot = Number(selSlot.value);
@@ -1011,7 +1011,7 @@
 
     function secaoBancas() {
       var descricao = 'Cada dia tem manhã, tarde e noite, com dois horários por turno. Bancas no mesmo horário acontecem em paralelo, ' +
-        'cada uma em sua sala, e um professor não entra em duas delas: o orientador conta como presente na banca do próprio projeto.';
+        'cada uma em sua sala, e um professor não entra em duas delas. O orientador só faz parte da banca do projeto se for marcado nela.';
       if (!per.bancas_inicio || editandoPeriodoBancas) return [topo('Bancas', descricao), formPeriodoBancas()];
 
       var nomesDias = SEMANA.filter(function (d) { return per.bancas_dias.indexOf(d.n) >= 0; }).map(function (d) { return d.longo; });

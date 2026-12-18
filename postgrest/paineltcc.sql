@@ -22,8 +22,9 @@
 --                             no período de bancas do semestre (bancas_inicio, bancas_fim e
 --                             bancas_dias em paineltcc_periodos, gravados por
 --                             paineltcc_bancas_config). paineltcc_banca_professores guarda os
---                             avaliadores. No mesmo dia e horário um professor não pode estar
---                             em duas bancas, contando o orientador (paineltcc_banca_conflito)
+--                             professores da banca. O orientador não é presença obrigatória:
+--                             entra só se for marcado entre eles. No mesmo dia e horário um
+--                             professor não pode estar em duas bancas (paineltcc_banca_conflito)
 --   paineltcc_salas           salas do período, onde as bancas acontecem. A banca aponta para
 --                             a sala (sala_id, opcional) e uma sala recebe uma banca por horário
 --   paineltcc_admin           conta de acesso (hash salgado, bloqueio por tentativas)
@@ -49,7 +50,7 @@
 --
 -- Objetos NOVOS: prefixo paineltcc_. Não depende de hubtcc_ nem de hubbanca_.
 -- Idempotente e sem drop de tabela ou de dado (só saem as assinaturas antigas de
--- paineltcc_projeto_salvar e de paineltcc_banca_salvar). Aplicar com psql -U postgres -d aulas -v ON_ERROR_STOP=1 -f.
+-- paineltcc_projeto_salvar e de paineltcc_banca_salvar, e paineltcc_orientador_conflito). Aplicar com psql -U postgres -d aulas -v ON_ERROR_STOP=1 -f.
 
 begin;
 
@@ -302,8 +303,9 @@ language sql security definer stable set search_path = public, pg_temp as $$
 $$;
 
 -- Mensagem de conflito, ou nulo. Procura outra banca do período, na mesma data e com
--- horário sobreposto, em que esteja alguém de p_pessoas, seja como avaliador, seja
--- como orientador do projeto. p_ignorar é a banca que está sendo gravada.
+-- horário sobreposto, em que esteja alguém de p_pessoas. Está na banca quem foi marcado
+-- nela (paineltcc_banca_professores); orientar o projeto não põe o professor na banca.
+-- p_ignorar é a banca que está sendo gravada.
 create or replace function public.paineltcc_banca_conflito(p_ignorar uuid, p_periodo text, p_data date,
                                                            p_inicio time, p_fim time, p_pessoas uuid[])
 returns text
@@ -315,9 +317,8 @@ language sql security definer stable set search_path = public, pg_temp as $$
     join public.paineltcc_projetos p on p.id = b.projeto_id
     join public.paineltcc_professores pr
       on pr.id = any(p_pessoas)
-     and (pr.id = p.orientador_id
-          or exists (select 1 from public.paineltcc_banca_professores bp
-                      where bp.banca_id = b.id and bp.professor_id = pr.id))
+     and exists (select 1 from public.paineltcc_banca_professores bp
+                  where bp.banca_id = b.id and bp.professor_id = pr.id)
    where p.periodo = p_periodo
      and b.data = p_data and b.inicio < p_fim and p_inicio < b.fim
      and (p_ignorar is null or b.id <> p_ignorar)
@@ -325,14 +326,9 @@ language sql security definer stable set search_path = public, pg_temp as $$
    limit 1
 $$;
 
--- Trocar o orientador de um projeto que já tem banca marcada pode criar conflito.
-create or replace function public.paineltcc_orientador_conflito(p_projeto uuid, p_professor uuid)
-returns text
-language sql security definer stable set search_path = public, pg_temp as $$
-  select public.paineltcc_banca_conflito(b.id, p.periodo, b.data, b.inicio, b.fim, array[p_professor])
-    from public.paineltcc_bancas b join public.paineltcc_projetos p on p.id = b.projeto_id
-   where b.projeto_id = p_projeto
-$$;
+-- Enquanto o orientador contava como presente na banca do próprio projeto, trocar o
+-- orientador podia criar conflito de horário. A regra saiu, e a função com ela.
+drop function if exists public.paineltcc_orientador_conflito(uuid, uuid);
 
 -- ---------------------------------------------------------------- sessão
 
@@ -546,14 +542,6 @@ begin
     return jsonb_build_object('ok', false, 'erro', 'Professor orientador não encontrado neste período.');
   end if;
 
-  if p_id is not null and p_orientador is not null then
-    perform pg_advisory_xact_lock(hashtext('paineltcc_bancas:' || per.slug));
-    v_ocupado := paineltcc_orientador_conflito(p_id, p_orientador);
-    if v_ocupado is not null then
-      return jsonb_build_object('ok', false, 'erro', v_ocupado);
-    end if;
-  end if;
-
   select a.nome into v_ocupado
     from paineltcc_projeto_alunos pa join paineltcc_alunos a on a.id = pa.aluno_id
    where pa.aluno_id = any(v_alunos) and (p_id is null or pa.projeto_id <> p_id)
@@ -576,9 +564,6 @@ begin
       return jsonb_build_object('ok', false, 'erro', 'Projeto não encontrado.');
     end if;
     delete from paineltcc_projeto_alunos where projeto_id = v_id and aluno_id <> all(v_alunos);
-    -- O orientador não fica também como avaliador da banca do próprio projeto.
-    delete from paineltcc_banca_professores bp using paineltcc_bancas b
-     where b.id = bp.banca_id and b.projeto_id = v_id and bp.professor_id = p_orientador;
   end if;
 
   insert into paineltcc_projeto_alunos (projeto_id, aluno_id)
@@ -633,11 +618,12 @@ end $$;
 
 -- ---------------------------------------------------------------- painel de controle
 
--- Liga (ou desliga, com p_professor nulo) o orientador de um projeto.
+-- Liga (ou desliga, com p_professor nulo) o orientador de um projeto. A banca do projeto
+-- não muda: o orientador novo só participa dela se for marcado.
 create or replace function public.paineltcc_orientador_definir(p_token text, p_projeto uuid, p_professor uuid)
 returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_periodo text; v_conflito text;
+declare v_periodo text;
 begin
   if paineltcc_usuario(p_token) is null then
     return jsonb_build_object('ok', false, 'sessao', false, 'erro', 'Sessão expirada. Entre de novo.');
@@ -646,17 +632,9 @@ begin
   if v_periodo is null then
     return jsonb_build_object('ok', false, 'erro', 'Projeto não encontrado.');
   end if;
-  if p_professor is not null then
-    if not exists (select 1 from paineltcc_professores where id = p_professor and periodo = v_periodo) then
-      return jsonb_build_object('ok', false, 'erro', 'Professor orientador não encontrado neste período.');
-    end if;
-    perform pg_advisory_xact_lock(hashtext('paineltcc_bancas:' || v_periodo));
-    v_conflito := paineltcc_orientador_conflito(p_projeto, p_professor);
-    if v_conflito is not null then
-      return jsonb_build_object('ok', false, 'erro', v_conflito);
-    end if;
-    delete from paineltcc_banca_professores bp using paineltcc_bancas b
-     where b.id = bp.banca_id and b.projeto_id = p_projeto and bp.professor_id = p_professor;
+  if p_professor is not null
+     and not exists (select 1 from paineltcc_professores where id = p_professor and periodo = v_periodo) then
+    return jsonb_build_object('ok', false, 'erro', 'Professor orientador não encontrado neste período.');
   end if;
   update paineltcc_projetos set orientador_id = p_professor, atualizado_em = now() where id = p_projeto;
   return jsonb_build_object('ok', true);
@@ -706,8 +684,9 @@ begin
 end $$;
 
 -- Marca ou altera a banca de um projeto, numa data do período de bancas, com a sala
--- (opcional). Recusa quando um avaliador ou o orientador já está em outra banca que cruza
--- o horário, e quando a sala já recebe outra banca nesse horário.
+-- (opcional). p_professores é a banca inteira: o orientador do projeto pode estar nela ou
+-- não. Recusa quando um desses professores já está em outra banca que cruza o horário, e
+-- quando a sala já recebe outra banca nesse horário.
 -- A assinatura antiga, sem a sala, sai para não sobrar uma versão que a apaga da banca.
 drop function if exists public.paineltcc_banca_salvar(text, text, uuid, uuid, date, time, time, uuid[]);
 
@@ -716,7 +695,7 @@ create or replace function public.paineltcc_banca_salvar(p_token text, p_periodo
                                                          p_sala uuid)
 returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare proj record; per record; v_id uuid; v_conflito text; v_pessoas uuid[];
+declare proj record; per record; v_id uuid; v_conflito text;
         v_profs uuid[] := coalesce((select array_agg(distinct x) from unnest(p_professores) x where x is not null), '{}');
 begin
   if paineltcc_usuario(p_token) is null then
@@ -737,7 +716,6 @@ begin
   if p_inicio is null or p_fim is null or p_fim <= p_inicio then
     return jsonb_build_object('ok', false, 'erro', 'O horário de fim precisa ser depois do início.');
   end if;
-  v_profs := array(select x from unnest(v_profs) x where x is distinct from proj.orientador_id);
   if (select count(*) from paineltcc_professores where id = any(v_profs) and periodo = p_periodo) <> cardinality(v_profs) then
     return jsonb_build_object('ok', false, 'erro', 'Há professor que não pertence a este período.');
   end if;
@@ -750,8 +728,7 @@ begin
   if exists (select 1 from paineltcc_bancas where projeto_id = proj.id and (p_id is null or id <> p_id)) then
     return jsonb_build_object('ok', false, 'erro', 'Este projeto já tem banca marcada.');
   end if;
-  v_pessoas := v_profs || case when proj.orientador_id is null then '{}'::uuid[] else array[proj.orientador_id] end;
-  v_conflito := paineltcc_banca_conflito(p_id, p_periodo, p_data, p_inicio, p_fim, v_pessoas);
+  v_conflito := paineltcc_banca_conflito(p_id, p_periodo, p_data, p_inicio, p_fim, v_profs);
   if v_conflito is not null then
     return jsonb_build_object('ok', false, 'erro', v_conflito);
   end if;
@@ -1111,7 +1088,6 @@ revoke all on function public.paineltcc_usuario(text) from public, anon, authent
 revoke all on function public.paineltcc_texto(text) from public, anon, authenticated;
 revoke all on function public.paineltcc_aberta(text, text) from public, anon, authenticated;
 revoke all on function public.paineltcc_banca_conflito(uuid, text, date, time, time, uuid[]) from public, anon, authenticated;
-revoke all on function public.paineltcc_orientador_conflito(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.paineltcc_grupo_nn(int) from public, anon, authenticated;
 revoke all on function public.paineltcc_grupo_rotulo(int) from public, anon, authenticated;
 revoke all on function public.paineltcc_grupo_usuario(int) from public, anon, authenticated;

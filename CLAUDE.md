@@ -278,11 +278,14 @@ Seções do painel do período:
   - **Horário é uma janela fixa de 1h30**, definida em `SLOTS` no `js/painel-tccs.js` (08:00, 09:30, 14:00,
     15:30, 19:00 e 20:30). O banco continua guardando `data`, `inicio` e `fim`; o painel grava a janela e
     nunca mostra o relógio. Mudar as janelas exige migrar as bancas já gravadas.
+  - **Orientador fora da banca:** o orientador **não é presença obrigatória**. A banca é quem foi marcado
+    nela (`paineltcc_banca_professores`), e o orientador entra só se for marcado, como qualquer professor.
+    Por isso ele pode ter dois orientandos em banca no mesmo horário, e trocar o orientador de um projeto
+    não mexe na banca nem é recusado por conflito.
   - **Conflito:** `paineltcc_banca_conflito` recusa professor em duas bancas com horário sobreposto na
-    mesma data, contando o **orientador** como presente na banca do próprio projeto. O painel antecipa a
-    mesma regra: durante o arrasto, o horário em que um professor do projeto já está ocupado fica marcado
-    com o nome dele e não aceita o cartão; no formulário, o avaliador ocupado fica desabilitado. Trocar o
-    orientador de um projeto com banca marcada passa pela mesma checagem.
+    mesma data, contando só quem está marcado na banca. O painel antecipa a mesma regra: durante o
+    arrasto, o horário em que um professor da banca já está ocupado fica marcado com o nome dele e não
+    aceita o cartão; no formulário, o professor ocupado fica desabilitado.
   - **Sala:** uma sala recebe uma banca por horário. `paineltcc_banca_salvar` recusa a segunda, e o painel
     antecipa: no formulário, a sala ocupada naquele dia e horário fica desabilitada; no arrasto, o horário
     em que a sala da banca já está ocupada não aceita o cartão e mostra o motivo.
