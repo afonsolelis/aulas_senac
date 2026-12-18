@@ -108,7 +108,8 @@ A partir de 2027.1 a disciplina só recebe as entregas; a gestão fica no Painel
 |---|---|---|
 | `pages/tcc1/entrega/parcial.html` | aluno | entrega parcial (Semana 8): escolhe o projeto, informa o nome e envia o PDF |
 | `pages/tcc1/entrega/final.html` | aluno | entrega final (Semana 26), no mesmo formato |
-| `pages/painel_tccs.html` | professor | cadastros de alunos, projetos e orientadores; orientação; bancas com data e horário sem conflito; abertura e prazo das entregas; PDFs recebidos |
+| `pages/painel_tccs.html` | professor | entrada do painel: um cartão por período, com o resumo dele |
+| `pages/painel_tccs_2027_1.html` | professor | painel do 2027.1: visão geral com pendências; cadastros de alunos, projetos e orientadores; orientação; bancas com data e horário sem conflito; abertura e prazo das entregas; PDFs recebidos |
 
 O painel pede login, conferido no banco. A conta é criada por `postgrest/paineltcc-admin.sql`, com a senha passada na linha de comando do `psql`. As páginas antigas de `pages/tcc1/acompanhamento/` foram removidas; `postgrest/hubtcc.sql` ficou como legado.
 

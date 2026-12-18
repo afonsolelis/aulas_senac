@@ -1,0 +1,1097 @@
+/* Painel de TCCs: pages/painel_tccs.html (períodos) e pages/painel_tccs_<ano>_<sem>.html (painel do período).
+   Carrega depois de css/style.css, em páginas com <body class="ptcc">.
+   O acento repete theme.primary de config/disciplina-tcc.json. */
+
+.ptcc {
+  --ptcc-accent: #833ab4;
+  --ptcc-accent-strong: #6a2c94;
+  --ptcc-accent-soft: #f3eaf9;
+  --ptcc-ink: #1f2430;
+  --ptcc-muted: #667085;
+  --ptcc-line: #e6e8ee;
+  --ptcc-surface: #fff;
+  --ptcc-ok: #17794a;
+  --ptcc-ok-soft: #e7f5ee;
+  --ptcc-warn: #a15c07;
+  --ptcc-warn-soft: #fdf3e1;
+  --ptcc-off-soft: #eef0f4;
+  --ptcc-danger: #b42318;
+  --ptcc-danger-soft: #fdecea;
+  --ptcc-radius: 16px;
+  background-color: #f4f5f8;
+  color: var(--ptcc-ink);
+}
+
+.ptcc *:focus-visible {
+  outline-color: var(--ptcc-accent);
+}
+
+/* Links e controles de formulário no acento do painel, em vez do azul do Bootstrap. */
+.ptcc-vista a,
+.ptcc .modal a {
+  color: var(--ptcc-accent-strong);
+}
+
+.ptcc-vista a:hover,
+.ptcc .modal a:hover {
+  color: var(--ptcc-accent);
+}
+
+.ptcc .form-check-input:checked {
+  border-color: var(--ptcc-accent);
+  background-color: var(--ptcc-accent);
+}
+
+.ptcc .form-control:focus,
+.ptcc .form-select:focus,
+.ptcc .form-check-input:focus {
+  border-color: #c9a6e0;
+  box-shadow: 0 0 0 0.25rem rgba(131, 58, 180, 0.2);
+}
+
+/* ---------- hero ---------- */
+.ptcc-hero.hero-section {
+  padding: 1.5rem 0 1.6rem;
+}
+
+.ptcc-hero__trilha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.ptcc-hero__trilha a {
+  color: rgba(255, 255, 255, 0.88);
+  text-decoration: none;
+}
+
+.ptcc-hero__trilha a:hover,
+.ptcc-hero__trilha a:focus-visible {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.ptcc-hero__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  font-size: clamp(1.6rem, 1.2rem + 1.5vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.ptcc-hero__selo {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.ptcc-hero__sub {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* ---------- botões ---------- */
+.ptcc .btn-ptcc {
+  padding-inline: 1rem;
+  border-color: var(--ptcc-accent);
+  border-radius: 999px;
+  background: var(--ptcc-accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.ptcc .btn-ptcc:hover,
+.ptcc .btn-ptcc:focus-visible,
+.ptcc .btn-ptcc:active {
+  border-color: var(--ptcc-accent-strong);
+  background: var(--ptcc-accent-strong);
+  color: #fff;
+}
+
+.ptcc .btn-ptcc:disabled {
+  border-color: var(--ptcc-accent);
+  background: var(--ptcc-accent);
+  color: #fff;
+  opacity: 0.6;
+}
+
+.ptcc-acao {
+  display: inline-grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1px solid var(--ptcc-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ptcc-muted);
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.ptcc-acao + .ptcc-acao {
+  margin-left: 0.35rem;
+}
+
+.ptcc-acao:hover,
+.ptcc-acao:focus-visible {
+  border-color: var(--ptcc-accent);
+  background: var(--ptcc-accent-soft);
+  color: var(--ptcc-accent-strong);
+}
+
+.ptcc-acao--perigo:hover,
+.ptcc-acao--perigo:focus-visible {
+  border-color: #f1b5ae;
+  background: var(--ptcc-danger-soft);
+  color: var(--ptcc-danger);
+}
+
+/* ---------- entrada: um cartão por período ---------- */
+.ptcc-periodo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.6rem 1.5rem 1.4rem;
+  overflow: hidden;
+  border: 1px solid var(--ptcc-line);
+  border-radius: 20px;
+  background: var(--ptcc-surface);
+  color: var(--ptcc-ink);
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.ptcc-periodo::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  background: linear-gradient(90deg, #833ab4, #fd1d1d, #fcb045);
+}
+
+.ptcc-periodo:hover,
+.ptcc-periodo:focus-visible {
+  border-color: var(--ptcc-accent);
+  color: var(--ptcc-ink);
+  box-shadow: 0 16px 36px rgba(131, 58, 180, 0.16);
+  transform: translateY(-4px);
+}
+
+.ptcc-periodo__tag {
+  color: var(--ptcc-accent-strong);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.ptcc-periodo__nome {
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -1px;
+}
+
+.ptcc-periodo__nums {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  min-height: 7.6rem;
+  margin: 1.2rem 0;
+}
+
+.ptcc-periodo__num {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 0.65rem 0.8rem;
+  border-radius: 12px;
+  background: #f6f7fa;
+}
+
+.ptcc-periodo__num dt {
+  color: var(--ptcc-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.ptcc-periodo__num dd {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.ptcc-periodo__recado {
+  grid-column: 1 / -1;
+  color: var(--ptcc-muted);
+  font-size: 0.9rem;
+}
+
+.ptcc-periodo__cta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+  color: var(--ptcc-accent-strong);
+  font-weight: 600;
+}
+
+.ptcc-periodo__cta i {
+  transition: transform 0.2s ease;
+}
+
+.ptcc-periodo:hover .ptcc-periodo__cta i {
+  transform: translateX(4px);
+}
+
+/* ---------- painel do período: navegação + vista ---------- */
+.ptcc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  scroll-margin-top: 5.5rem;
+}
+
+.ptcc-nav {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  overflow-x: auto;
+  border: 1px solid var(--ptcc-line);
+  border-radius: var(--ptcc-radius);
+  background: var(--ptcc-surface);
+}
+
+.ptcc-nav__grupo {
+  display: none;
+}
+
+.ptcc-nav__item {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ptcc-ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ptcc-nav__item i {
+  width: 1.1rem;
+  color: var(--ptcc-muted);
+  text-align: center;
+}
+
+.ptcc-nav__item:hover {
+  background: #f2f3f7;
+}
+
+.ptcc-nav__item[aria-current="page"] {
+  background: var(--ptcc-accent-soft);
+  color: var(--ptcc-accent-strong);
+}
+
+.ptcc-nav__item[aria-current="page"] i {
+  color: var(--ptcc-accent);
+}
+
+.ptcc-nav__conta {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--ptcc-off-soft);
+  color: var(--ptcc-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ptcc-nav__conta--alerta {
+  background: var(--ptcc-warn-soft);
+  color: var(--ptcc-warn);
+}
+
+@media (min-width: 992px) {
+  .ptcc-layout {
+    grid-template-columns: 236px minmax(0, 1fr);
+    gap: 1.75rem;
+    align-items: start;
+  }
+
+  .ptcc-nav {
+    position: sticky;
+    top: 5.5rem;
+    flex-direction: column;
+    padding: 0.75rem;
+    overflow: visible;
+  }
+
+  .ptcc-nav__grupo {
+    display: block;
+    padding: 0.9rem 0.8rem 0.3rem;
+    color: var(--ptcc-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .ptcc-nav__item {
+    width: 100%;
+  }
+
+  .ptcc-nav__conta {
+    margin-left: auto;
+  }
+}
+
+/* ---------- cabeçalho da vista ---------- */
+.ptcc-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.ptcc-topo__titulo {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.ptcc-topo__desc {
+  max-width: 64ch;
+  margin: 0.2rem 0 0;
+  color: var(--ptcc-muted);
+  font-size: 0.92rem;
+}
+
+.ptcc-topo__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ptcc-busca {
+  position: relative;
+  width: min(100%, 260px);
+}
+
+.ptcc-busca i {
+  position: absolute;
+  top: 50%;
+  left: 0.85rem;
+  color: var(--ptcc-muted);
+  font-size: 0.85rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.ptcc-busca .form-control {
+  padding-left: 2.3rem;
+  border-color: var(--ptcc-line);
+  border-radius: 999px;
+}
+
+/* ---------- cartões ---------- */
+.ptcc-card {
+  overflow: hidden;
+  border: 1px solid var(--ptcc-line);
+  border-radius: var(--ptcc-radius);
+  background: var(--ptcc-surface);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.ptcc-card + .ptcc-card,
+.ptcc-grade + .ptcc-card,
+.ptcc-card + .ptcc-grade {
+  margin-top: 1.25rem;
+}
+
+.ptcc-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.95rem 1.25rem;
+  border-bottom: 1px solid var(--ptcc-line);
+}
+
+.ptcc-card__titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ptcc-card__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ptcc-card__body {
+  padding: 1.25rem;
+}
+
+.ptcc-card__body--rente {
+  padding: 0;
+}
+
+.ptcc-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 1.25rem;
+}
+
+.ptcc-grade > .ptcc-card {
+  margin-top: 0;
+}
+
+/* ---------- tabelas ---------- */
+.ptcc-table {
+  margin: 0;
+}
+
+.ptcc-table > thead th {
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--ptcc-line);
+  background: #fafbfc;
+  color: var(--ptcc-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ptcc-table > tbody > tr > * {
+  padding: 0.8rem 1rem;
+  border-color: var(--ptcc-line);
+  vertical-align: middle;
+}
+
+.ptcc-table > tbody > tr:last-child > * {
+  border-bottom: 0;
+}
+
+.ptcc-table > * > tr > :first-child {
+  padding-left: 1.25rem;
+}
+
+.ptcc-table > * > tr > :last-child {
+  padding-right: 1.25rem;
+}
+
+.ptcc-table .ptcc-sub {
+  display: block;
+  color: var(--ptcc-muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+/* ---------- indicadores da visão geral ---------- */
+.ptcc-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.ptcc-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--ptcc-line);
+  border-radius: var(--ptcc-radius);
+  background: var(--ptcc-surface);
+  color: var(--ptcc-ink);
+  text-align: left;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.ptcc-kpi:hover,
+.ptcc-kpi:focus-visible {
+  border-color: var(--ptcc-accent);
+  box-shadow: 0 10px 26px rgba(131, 58, 180, 0.13);
+  transform: translateY(-2px);
+}
+
+.ptcc-kpi__icone {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  margin-bottom: 0.6rem;
+  border-radius: 12px;
+  background: var(--ptcc-accent-soft);
+  color: var(--ptcc-accent);
+}
+
+.ptcc-kpi__valor {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ptcc-kpi__rotulo {
+  font-weight: 600;
+}
+
+.ptcc-kpi__detalhe {
+  color: var(--ptcc-muted);
+  font-size: 0.85rem;
+}
+
+.ptcc-kpi__detalhe--atencao {
+  color: var(--ptcc-warn);
+}
+
+/* ---------- selos de estado ---------- */
+.ptcc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ptcc-chip i {
+  font-size: 0.75em;
+}
+
+.ptcc-chip--ok {
+  background: var(--ptcc-ok-soft);
+  color: var(--ptcc-ok);
+}
+
+.ptcc-chip--warn {
+  background: var(--ptcc-warn-soft);
+  color: var(--ptcc-warn);
+}
+
+.ptcc-chip--off {
+  background: var(--ptcc-off-soft);
+  color: var(--ptcc-muted);
+}
+
+/* ---------- listas de linha clicável (pendências, projetos sem banca) ---------- */
+.ptcc-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ptcc-lista > li + li {
+  border-top: 1px solid var(--ptcc-line);
+}
+
+.ptcc-pend {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.8rem 1.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--ptcc-ink);
+  text-align: left;
+}
+
+.ptcc-pend:hover,
+.ptcc-pend:focus-visible {
+  background: #f7f5fa;
+}
+
+.ptcc-pend__n {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  min-width: 1.9rem;
+  height: 1.9rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--ptcc-warn-soft);
+  color: var(--ptcc-warn);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ptcc-pend__texto {
+  flex: 1 1 auto;
+}
+
+.ptcc-pend > .fa-chevron-right {
+  color: var(--ptcc-muted);
+  font-size: 0.8rem;
+}
+
+.ptcc-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.8rem 1.25rem;
+}
+
+.ptcc-linha__titulo {
+  font-weight: 600;
+}
+
+.ptcc-sub {
+  color: var(--ptcc-muted);
+  font-size: 0.85rem;
+}
+
+/* ---------- quadro de bancas: bandeja de projetos + calendário de horários ---------- */
+.ptcc-quadro {
+  margin-top: 1.25rem;
+}
+
+/* A bandeja acompanha a rolagem para o cartão estar sempre à mão. Por isso não é .ptcc-card:
+   overflow: hidden num ancestral desliga o position: sticky. */
+.ptcc-bandeja {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--ptcc-line);
+  border-radius: var(--ptcc-radius);
+  background: var(--ptcc-surface);
+  box-shadow: 0 6px 18px rgba(16, 24, 40, 0.08);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ptcc-bandeja__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.9rem;
+  margin-bottom: 0.6rem;
+}
+
+.ptcc-bandeja__recado {
+  margin-left: auto;
+  color: var(--ptcc-ok);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ptcc-bandeja__recado--erro {
+  color: var(--ptcc-danger);
+}
+
+.ptcc-bandeja__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Fixa só no desktop, onde se arrasta; no celular a banca é marcada pelo formulário. */
+@media (min-width: 992px) {
+  .ptcc-bandeja {
+    position: sticky;
+    top: 4.4rem;
+    z-index: 5;
+  }
+
+  .ptcc-bandeja__lista {
+    max-height: 11.5rem;
+    overflow-y: auto;
+  }
+}
+
+.ptcc-bandeja__lista .ptcc-bcard {
+  flex: 0 1 230px;
+  margin-top: 0;
+}
+
+.ptcc-bandeja--sobre {
+  border-color: var(--ptcc-danger);
+  background: var(--ptcc-danger-soft);
+}
+
+.ptcc-semana {
+  margin-top: 1.25rem;
+  border: 1px solid var(--ptcc-line);
+  border-radius: var(--ptcc-radius);
+  background: var(--ptcc-surface);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.ptcc-semana__titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding: 0.85rem 1.1rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ptcc-semana__qtd {
+  color: var(--ptcc-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.ptcc-semana__rolagem {
+  overflow-x: auto;
+  border-top: 1px solid var(--ptcc-line);
+  border-radius: 0 0 var(--ptcc-radius) var(--ptcc-radius);
+}
+
+.ptcc-cal {
+  width: 100%;
+  min-width: calc(6.6rem + var(--ptcc-dias, 5) * 9.5rem);
+  border-spacing: 0;
+  border-collapse: separate;
+  table-layout: fixed;
+}
+
+.ptcc-cal__col-turno {
+  width: 4.4rem;
+}
+
+.ptcc-cal__col-ordem {
+  width: 2.2rem;
+}
+
+.ptcc-cal__canto {
+  background: #fafbfc;
+}
+
+.ptcc-cal__dia {
+  padding: 0.5rem 0.6rem;
+  border-left: 1px solid var(--ptcc-line);
+  background: #fafbfc;
+  font-weight: 400;
+  text-align: left;
+}
+
+.ptcc-cal__semana {
+  display: block;
+  color: var(--ptcc-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.ptcc-cal__data {
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ptcc-cal__dia--hoje .ptcc-cal__data {
+  color: var(--ptcc-accent-strong);
+}
+
+.ptcc-cal__dia--fora {
+  color: #a8afbd;
+}
+
+.ptcc-cal__turno,
+.ptcc-cal__ordem,
+.ptcc-slot {
+  border-top: 1px solid var(--ptcc-line);
+}
+
+.ptcc-cal__turno-inicio > * {
+  border-top: 2px solid #d5d9e2;
+}
+
+.ptcc-cal__turno {
+  color: var(--ptcc-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-align: center;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.ptcc-cal__turno i {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--ptcc-accent);
+  font-size: 1rem;
+}
+
+.ptcc-cal__ordem {
+  color: var(--ptcc-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* Num td, height funciona como altura mínima: o horário cresce com as bancas em paralelo. */
+.ptcc-slot {
+  position: relative;
+  height: 4.25rem;
+  padding: 0.35rem;
+  border-left: 1px solid var(--ptcc-line);
+  vertical-align: top;
+  transition: background 0.12s ease;
+}
+
+.ptcc-slot--fora {
+  background: repeating-linear-gradient(135deg, #f4f5f8 0 8px, #eceef3 8px 16px);
+}
+
+.ptcc-slot__paralelo {
+  margin: 0 0.1rem 0.3rem;
+  color: var(--ptcc-accent-strong);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.ptcc-quadro--arrastando .ptcc-slot--livre {
+  background: #faf6fd;
+  box-shadow: inset 0 0 0 1px #e3d2f0;
+}
+
+.ptcc-quadro--arrastando .ptcc-slot--sobre {
+  background: var(--ptcc-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--ptcc-accent);
+}
+
+.ptcc-slot--conflito {
+  background: repeating-linear-gradient(135deg, var(--ptcc-danger-soft) 0 8px, #fbdcd8 8px 16px);
+  cursor: not-allowed;
+}
+
+/* O motivo do conflito aparece por cima do horário, sem empurrar o calendário durante o arrasto. */
+.ptcc-slot--conflito::after {
+  content: attr(data-conflito);
+  position: absolute;
+  right: 0.25rem;
+  bottom: 0.25rem;
+  left: 0.25rem;
+  z-index: 2;
+  padding: 0.25rem 0.4rem;
+  border-radius: 8px;
+  background: var(--ptcc-danger);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+.ptcc-bcard {
+  padding: 0.45rem 0.5rem 0.45rem 0.6rem;
+  border: 1px solid var(--ptcc-line);
+  border-left: 3px solid var(--ptcc-accent);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.07);
+  font-size: 0.82rem;
+  cursor: grab;
+}
+
+.ptcc-bcard + .ptcc-bcard {
+  margin-top: 0.35rem;
+}
+
+.ptcc-bcard:active {
+  cursor: grabbing;
+}
+
+.ptcc-bcard[draggable="false"] {
+  cursor: default;
+}
+
+.ptcc-bcard--arrastando {
+  opacity: 0.4;
+}
+
+.ptcc-bcard--salvando {
+  border-left-color: var(--ptcc-muted);
+  opacity: 0.6;
+}
+
+/* Durante o arrasto, o que está dentro dos horários não intercepta o cursor. */
+.ptcc-quadro--arrastando .ptcc-slot .ptcc-bcard:not(.ptcc-bcard--arrastando) {
+  pointer-events: none;
+}
+
+.ptcc-bcard__titulo {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.ptcc-bcard__linha {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+  color: var(--ptcc-muted);
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+
+.ptcc-bcard__linha i {
+  flex: 0 0 0.9rem;
+  margin-top: 0.15rem;
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+.ptcc-bcard__linha--falta {
+  color: var(--ptcc-warn);
+  font-weight: 600;
+}
+
+.ptcc-bcard__acoes {
+  display: flex;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+}
+
+.ptcc-bcard__acoes .ptcc-acao {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  border-radius: 8px;
+  font-size: 0.75rem;
+}
+
+.ptcc-bcard__acoes .btn {
+  padding: 0.1rem 0.6rem;
+  font-size: 0.78rem;
+}
+
+/* ---------- progresso ---------- */
+.ptcc-progresso__texto {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.35rem;
+  color: var(--ptcc-muted);
+  font-size: 0.85rem;
+}
+
+.ptcc-progresso__texto span:last-child {
+  color: var(--ptcc-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ptcc-progresso__trilho {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ptcc-off-soft);
+}
+
+.ptcc-progresso__barra {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--ptcc-accent);
+}
+
+/* ---------- estado vazio ---------- */
+.ptcc-vazio {
+  padding: 2.25rem 1.25rem;
+  color: var(--ptcc-muted);
+  text-align: center;
+}
+
+.ptcc-vazio > i {
+  display: block;
+  margin-bottom: 0.6rem;
+  color: #c3c8d4;
+  font-size: 1.6rem;
+}
+
+.ptcc-vazio p {
+  margin-bottom: 0.9rem;
+}
+
+.ptcc-vazio p:last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- entregas ---------- */
+.ptcc-entrega__resumo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.ptcc-entrega__resumo + .ptcc-progresso {
+  margin-top: 0.75rem;
+}
+
+.ptcc-entrega__bloco + .ptcc-entrega__bloco {
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--ptcc-line);
+}
+
+.ptcc-salvar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 1.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ptcc-periodo,
+  .ptcc-periodo__cta i,
+  .ptcc-kpi,
+  .ptcc-acao,
+  .ptcc-slot,
+  .ptcc-bandeja {
+    transition: none;
+  }
+
+  .ptcc-periodo:hover,
+  .ptcc-periodo:focus-visible,
+  .ptcc-kpi:hover,
+  .ptcc-kpi:focus-visible {
+    transform: none;
+  }
+}

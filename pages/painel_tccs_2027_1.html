@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/png" href="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2027.1 TCC1 - Painel de TCCs</title>
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/painel-tccs.css">
+</head>
+
+<body class="ptcc">
+
+  <a href="#painel" class="skip-to-content">Pular para o conteúdo</a>
+
+  <!-- Navbar (Light for Black Logo) -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-light sticky-top shadow-sm">
+    <div class="container-xxl">
+      <a class="navbar-brand d-flex align-items-center" href="../index.html">
+        <img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac Logo"
+          class="me-2">
+        <span class="fw-bold text-dark">Hub de Aulas</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+        aria-label="Abrir menu de navegação">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="../index.html">Home</a></li>
+          <li class="nav-item"><a class="nav-link active" href="painel_tccs.html">Painel de TCCs</a></li>
+          <li class="nav-item"><a class="nav-link" href="professor.html">Professor</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <header class="hero-section ptcc-hero">
+    <div class="container-xxl">
+      <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+          <nav class="ptcc-hero__trilha" aria-label="Você está em">
+            <a href="../index.html">Semestres</a>
+            <span aria-hidden="true">/</span>
+            <a href="painel_tccs.html">Painel de TCCs</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">2027.1</span>
+          </nav>
+          <h1 class="ptcc-hero__titulo">2027.1 <span class="ptcc-hero__selo">TCC1</span></h1>
+          <p class="ptcc-hero__sub mb-0">Ciência da Computação</p>
+        </div>
+        <button type="button" id="painel-sair" class="btn btn-sm btn-outline-light rounded-pill" hidden>
+          <i class="fas fa-right-from-bracket me-1" aria-hidden="true"></i> Sair
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="painel" class="py-4">
+    <div class="container-xxl">
+
+      <!-- Autenticação: o conteúdo só aparece depois do login (conferido no banco por paineltcc_login) -->
+      <section id="painel-login" class="card shadow-sm mx-auto border-0 rounded-4" style="max-width: 420px;" hidden>
+        <div class="card-body p-4">
+          <h2 class="h5 fw-bold mb-3"><i class="fas fa-lock me-2" aria-hidden="true"></i>Acesso ao painel</h2>
+          <form id="painel-login-form" novalidate>
+            <div class="mb-3">
+              <label for="painel-usuario" class="form-label">Usuário</label>
+              <input type="text" class="form-control" id="painel-usuario" autocomplete="username" required>
+            </div>
+            <div class="mb-3">
+              <label for="painel-senha" class="form-label">Senha</label>
+              <input type="password" class="form-control" id="painel-senha" autocomplete="current-password" required>
+            </div>
+            <p id="painel-login-erro" class="small text-danger" role="alert" hidden></p>
+            <button type="submit" class="btn btn-ptcc w-100">Entrar</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Painel do período: navegação e seções montadas por js/painel-tccs.js.
+           Período novo = cópia desta página com outro data-periodo e os formulários do semestre. -->
+      <section id="painel-conteudo" hidden>
+        <div class="painel-periodo" data-periodo="2027-1" data-form-parcial="tcc1/entrega/parcial.html"
+          data-form-final="tcc1/entrega/final.html"></div>
+      </section>
+
+      <noscript>
+        <p class="text-center text-muted">Ative o JavaScript para acessar o painel.</p>
+      </noscript>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-light text-dark py-4 mt-5">
+    <div class="container text-center">
+      <img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac"
+        height="25" class="mb-2 opacity-75">
+      <p class="small text-muted mb-0">&copy; 2026 Senac, Hub de Aulas do Professor Afonso.</p>
+    </div>
+  </footer>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/api_aulas.js"></script>
+  <script src="../js/painel-tccs.js"></script>
+<script src="../js/avisos.js" defer></script>
+</body>
+
+</html>

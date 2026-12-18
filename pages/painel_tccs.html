@@ -12,9 +12,10 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
   <!-- Custom CSS -->
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/painel-tccs.css">
 </head>
 
-<body>
+<body class="ptcc">
 
   <a href="#painel" class="skip-to-content">Pular para o conteúdo</a>
 
@@ -41,21 +42,30 @@
   </nav>
 
   <!-- Hero -->
-  <header class="hero-section py-4 text-center">
+  <header class="hero-section ptcc-hero">
     <div class="container">
-      <a href="../index.html" class="btn btn-sm btn-outline-light rounded-pill mb-3">
-        <i class="fas fa-arrow-left me-1" aria-hidden="true"></i> Semestres
-      </a>
-      <h1 class="h2 fw-bold mb-1">Painel de TCCs</h1>
-      <p class="mb-0">Ciência da Computação</p>
+      <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+          <nav class="ptcc-hero__trilha" aria-label="Você está em">
+            <a href="../index.html">Semestres</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Painel de TCCs</span>
+          </nav>
+          <h1 class="ptcc-hero__titulo">Painel de TCCs</h1>
+          <p class="ptcc-hero__sub mb-0">Ciência da Computação</p>
+        </div>
+        <button type="button" id="painel-sair" class="btn btn-sm btn-outline-light rounded-pill" hidden>
+          <i class="fas fa-right-from-bracket me-1" aria-hidden="true"></i> Sair
+        </button>
+      </div>
     </div>
   </header>
 
-  <main id="painel" class="py-5">
-    <div class="container" style="max-width: 980px;">
+  <main id="painel" class="py-4 py-lg-5">
+    <div class="container">
 
-      <!-- Autenticação: o painel só aparece depois do login (conferido no banco por paineltcc_login) -->
-      <section id="painel-login" class="card shadow-sm mx-auto" style="max-width: 420px;" hidden>
+      <!-- Autenticação: o conteúdo só aparece depois do login (conferido no banco por paineltcc_login) -->
+      <section id="painel-login" class="card shadow-sm mx-auto border-0 rounded-4" style="max-width: 420px;" hidden>
         <div class="card-body p-4">
           <h2 class="h5 fw-bold mb-3"><i class="fas fa-lock me-2" aria-hidden="true"></i>Acesso ao painel</h2>
           <form id="painel-login-form" novalidate>
@@ -68,36 +78,30 @@
               <input type="password" class="form-control" id="painel-senha" autocomplete="current-password" required>
             </div>
             <p id="painel-login-erro" class="small text-danger" role="alert" hidden></p>
-            <button type="submit" class="btn btn-dark w-100">Entrar</button>
+            <button type="submit" class="btn btn-ptcc w-100">Entrar</button>
           </form>
         </div>
       </section>
 
-      <!-- Sanfona por ano.semestre: cada período novo entra como mais um .accordion-item -->
+      <!-- Um cartão por ano.semestre; cada um abre a página do painel daquele período.
+           O resumo ([data-resumo]) é preenchido por js/painel-tccs.js depois do login. -->
       <section id="painel-conteudo" hidden>
-        <div class="d-flex justify-content-end mb-3">
-          <button type="button" id="painel-sair" class="btn btn-sm btn-outline-secondary rounded-pill">
-            <i class="fas fa-right-from-bracket me-1" aria-hidden="true"></i> Sair
-          </button>
+        <div class="ptcc-topo">
+          <div>
+            <h2 class="ptcc-topo__titulo">Períodos</h2>
+            <p class="ptcc-topo__desc">Cada período tem o próprio painel, com cadastros, orientação, bancas e entregas.</p>
+          </div>
         </div>
-        <div class="accordion shadow-sm" id="painelTccs">
+        <div class="row g-4">
 
           <!-- 2027.1 - TCC1 -->
-          <div class="accordion-item">
-            <h2 class="accordion-header" id="painel-2027-1-titulo">
-              <button class="accordion-button collapsed fw-bold" type="button" data-bs-toggle="collapse"
-                data-bs-target="#painel-2027-1" aria-expanded="false" aria-controls="painel-2027-1">
-                <i class="fas fa-graduation-cap me-2" aria-hidden="true"></i> 2027.1 - TCC1
-              </button>
-            </h2>
-            <div id="painel-2027-1" class="accordion-collapse collapse" aria-labelledby="painel-2027-1-titulo"
-              data-bs-parent="#painelTccs">
-              <div class="accordion-body">
-                <!-- Cadastros de alunos, projetos e orientadores: montados por js/painel-tccs.js -->
-                <div class="painel-periodo" data-periodo="2027-1" data-form-parcial="tcc1/entrega/parcial.html"
-                  data-form-final="tcc1/entrega/final.html"></div>
-              </div>
-            </div>
+          <div class="col-md-6 col-xl-4">
+            <a class="ptcc-periodo" href="painel_tccs_2027_1.html" data-periodo="2027-1">
+              <span class="ptcc-periodo__tag">TCC1</span>
+              <span class="ptcc-periodo__nome">2027.1</span>
+              <dl class="ptcc-periodo__nums" data-resumo></dl>
+              <span class="ptcc-periodo__cta">Abrir o painel <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+            </a>
           </div>
 
         </div>

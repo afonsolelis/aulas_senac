@@ -44,6 +44,7 @@ O hub raiz usa um tema **escuro** próprio (`body.semester-hub`, fundo radial), 
 | `css/style.css` | Toda página | Base do hub: body, navbar, cards de disciplina (`.bg-*`), `.glass-card`, footer global, botões customizados. |
 | `css/slides.css` | Slides | Layout de deck: `.slide-body`, `.slide-container`, `.slide`, `.glass-cover`, `.slide-footer`, `.slide-controls`, `@keyframes fadeIn`. |
 | `css/base-styles.css` | Slides modernizados (importar **depois** dos anteriores) | Camada de modernização: variáveis `--sl-*` por disciplina, `.cover-bg`, `.cover-particles`, reset `body.anime-ready`. |
+| `css/painel-tccs.css` | Painel de TCCs (depois de `style.css`) | Componentes `.ptcc-*` do painel administrativo, ativos em `<body class="ptcc">`. |
 
 ## 4. Componentes — Homes de disciplina
 
@@ -191,6 +192,33 @@ manutenção manual. O sino **some em tela cheia** (apresentação de slide) e s
 em `<body data-sem-avisos>` (painéis de quiz projetados), mas o indicador semanal permanece. Enquanto o painel está
 aberto, as teclas digitadas dentro dele não vazam para os atalhos ←/→/f dos slides.
 
+## 7.2 Painel de TCCs (`.ptcc-*`)
+
+Painel administrativo do professor, em tema claro: `pages/painel_tccs.html` (um cartão por período) e
+`pages/painel_tccs_<ano>_<sem>.html` (painel do período). Os tokens `--ptcc-*` ficam no topo de
+`css/painel-tccs.css`; o acento `--ptcc-accent` repete o `theme.primary` de `config/disciplina-tcc.json`.
+
+| Peça | Classe | Uso |
+|---|---|---|
+| Hero compacto | `.hero-section.ptcc-hero` | trilha (`.ptcc-hero__trilha`), título e botão Sair |
+| Cartão de período | `a.ptcc-periodo` | entrada: tag, período, quatro números e "Abrir o painel" |
+| Layout | `.ptcc-layout` | navegação de 236 px à esquerda a partir de 992 px; abaixo disso, faixa rolável no topo |
+| Navegação | `.ptcc-nav`, `.ptcc-nav__item` | seção aberta com `aria-current="page"`; contagem em `.ptcc-nav__conta` |
+| Cabeçalho da seção | `.ptcc-topo` | `h2`, descrição de uma linha e ações à direita |
+| Cartão | `.ptcc-card` | `__head` com `h3` e ações; `__body--rente` para tabela ou lista encostada na borda |
+| Indicador | `.ptcc-kpi` | botão com ícone, número, rótulo e detalhe; leva à seção |
+| Selo de estado | `.ptcc-chip--ok/warn/off` | sempre com texto, nunca só a cor |
+| Ação de linha | `.ptcc-acao` | botão só com ícone, com `aria-label` e `title` |
+| Botão principal | `.btn.btn-ptcc` | uma ação principal por seção |
+| Estado vazio | `.ptcc-vazio` | ícone, uma frase e, se couber, a ação que resolve |
+| Organizador de bancas | `.ptcc-quadro` | bandeja `.ptcc-bandeja` (fixa no topo a partir de 992 px) e uma `.ptcc-semana` por semana, com a tabela `.ptcc-cal`: dias em colunas, turnos e horários em linhas |
+| Horário | `td.ptcc-slot` | recebe os cartões; no arrasto vira `--livre`, `--sobre` ou `--conflito` (hachurado, com o motivo em `data-conflito`) |
+| Cartão de banca | `article.ptcc-bcard` | arrastável; título em até duas linhas, orientador, avaliadores e ações |
+
+Regras: uma seção por vez (a seção fica no hash da URL), sem sanfona; tabela para cadastro, calendário de
+horários para banca, sem relógio na tela; conflito sempre com texto que diz quem está ocupado, nunca só a
+cor; todo arrasto tem um caminho equivalente por botão; números com `font-variant-numeric: tabular-nums`.
+
 ## 8. Regras invariantes
 
 1. Prefixos `slide_` e `material_`, com temas em minúsculas separados por hífen; preserve os nomes existentes e os links (`slide_<tema>.html`, `material_aula<NN>-<tema>.html`).
@@ -210,10 +238,12 @@ css/
   style.css                → base do hub + cards de disciplina
   slides.css               → layout de deck (.slide, .slide-footer, ...)
   base-styles.css          → camada moderna (vars --sl-*, .cover-bg, particles)
+  painel-tccs.css          → Painel de TCCs (.ptcc-*)
 js/
   standard_slides.js       → navegação (prev/next/fullscreen/progress)
   avisos.js                → quadro de avisos: sino flutuante, painel e área do professor
   quiz-csv.js              → exportação em CSV do painel e do relatório de quiz
+  painel-tccs.js           → Painel de TCCs: login, cartões de período e painel do período
 .claude/agents/
   slide-builder.md         → criação/edição de slides
   home-builder.md          → cards das homes de disciplina

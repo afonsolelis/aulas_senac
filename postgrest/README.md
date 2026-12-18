@@ -37,7 +37,8 @@ mesmo do `aulas_mackenzie`, em projeto separado.
   ajustes, nota final, liberação e token do grupo), lida por `pages/tcc2/entrega/resultado.html`.
 - O Painel de TCCs (`postgrest/paineltcc.sql`, prefixo `paineltcc_`) concentra o TCC a partir de 2027.1: alunos,
   projetos e professores orientadores por período, orientação, bancas (com o período de bancas do semestre e a
-  checagem de conflito de horário) e as entregas parcial e final. `pages/painel_tccs.html` usa as RPCs com token;
+  checagem de conflito de horário) e as entregas parcial e final. `pages/painel_tccs.html` (entrada) e
+  `pages/painel_tccs_<ano>_<sem>.html` (painel de cada período) usam as RPCs com token;
   `pages/tcc1/entrega/` usa `paineltcc_formulario`, `paineltcc_subir_parte` e `paineltcc_entregar` sem token.
   Os PDFs ficam em `paineltcc_arquivos` e saem por `GET /rpc/paineltcc_pdf?p_caminho=<periodo>/<uuid>.pdf`.
   Não depende de `hubtcc_` nem de `hubbanca_`. Depois do schema, crie a conta de acesso com
