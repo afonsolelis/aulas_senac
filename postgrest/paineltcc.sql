@@ -5,7 +5,11 @@
 --   paineltcc_periodos        um por item da sanfona ('2027-1' = "2027.1 - TCC1")
 --   paineltcc_alunos          alunos do período
 --   paineltcc_professores     professores orientadores do período
---   paineltcc_projetos        projetos do período; orientador opcional (N:1 com professores)
+--   paineltcc_projetos        projetos do período; orientador opcional (N:1 com professores).
+--                             Cada projeto é um grupo: o número dele no período vira o login
+--                             (grupo01) e a senha (g01 + ano, 'g012027') da página do grupo,
+--                             onde os alunos informam tema, resumo, orientador e membros
+--   paineltcc_grupo_sessoes   sessões de 12 h da página do grupo; só o hash do token
 --   paineltcc_projeto_alunos  vínculo projeto x aluno; um aluno entra em no máximo um
 --                             projeto (unique em aluno_id) e um projeto tem até
 --                             max_alunos do período (conferido em paineltcc_projeto_salvar)
@@ -33,8 +37,14 @@
 -- paineltcc_subir_parte recebe o PDF e paineltcc_entregar registra a versão. Quem
 -- abre e fecha cada entrega é o painel (paineltcc_periodo_salvar).
 --
+-- A página do grupo (pages/tcc1/grupo.html) tem login próprio: paineltcc_grupo_entrar
+-- devolve um token que só alcança aquele projeto. O grupo escolhe orientador e membros
+-- entre os professores e alunos que o painel já cadastrou no período, e tudo o que ele
+-- grava aparece no painel, que continua podendo editar.
+--
 -- Objetos NOVOS: prefixo paineltcc_. Não depende de hubtcc_ nem de hubbanca_.
--- Idempotente e sem drop. Aplicar com psql -U postgres -d aulas -v ON_ERROR_STOP=1 -f.
+-- Idempotente e sem drop de tabela ou de dado (só sai a assinatura antiga de
+-- paineltcc_projeto_salvar). Aplicar com psql -U postgres -d aulas -v ON_ERROR_STOP=1 -f.
 
 begin;
 
@@ -84,6 +94,33 @@ create table if not exists public.paineltcc_projeto_alunos (
   aluno_id   uuid not null references public.paineltcc_alunos(id) on delete cascade,
   primary key (projeto_id, aluno_id),
   constraint paineltcc_aluno_um_projeto unique (aluno_id)
+);
+
+-- Grupo: número do projeto no período (login e senha saem dele), resumo e a última
+-- gravação feita pelo próprio grupo. O título fica vazio até alguém informar o tema.
+alter table public.paineltcc_projetos
+  add column if not exists numero   int  check (numero between 1 and 999),
+  add column if not exists resumo   text check (resumo is null or char_length(resumo) <= 3000),
+  add column if not exists grupo_em timestamptz;
+alter table public.paineltcc_projetos alter column titulo drop not null;
+
+-- Projeto anterior ao número recebe o seu, na ordem em que foi criado.
+update public.paineltcc_projetos p
+   set numero = n.numero
+  from (select f.id,
+               coalesce((select max(x.numero) from public.paineltcc_projetos x where x.periodo = f.periodo), 0)
+                 + row_number() over (partition by f.periodo order by f.criado_em, f.id) as numero
+          from public.paineltcc_projetos f
+         where f.numero is null) n
+ where p.id = n.id;
+alter table public.paineltcc_projetos alter column numero set not null;
+create unique index if not exists paineltcc_projetos_numero on public.paineltcc_projetos (periodo, numero);
+
+create table if not exists public.paineltcc_grupo_sessoes (
+  token_hash text primary key,
+  projeto_id uuid not null references public.paineltcc_projetos(id) on delete cascade,
+  criada_em  timestamptz not null default now(),
+  expira_em  timestamptz not null
 );
 
 -- Janela de cada entrega do período. Prazo nulo = sem data limite enquanto aberta.
@@ -175,7 +212,7 @@ begin
   foreach t in array array['paineltcc_periodos','paineltcc_alunos','paineltcc_professores','paineltcc_projetos',
                            'paineltcc_projeto_alunos','paineltcc_arquivos','paineltcc_partes','paineltcc_entregas',
                            'paineltcc_bancas','paineltcc_banca_professores',
-                           'paineltcc_admin','paineltcc_sessoes'] loop
+                           'paineltcc_admin','paineltcc_sessoes','paineltcc_grupo_sessoes'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
   end loop;
@@ -211,6 +248,39 @@ returns text language sql immutable as $$
   select nullif(btrim(regexp_replace(coalesce(p, ''), '\s+', ' ', 'g')), '')
 $$;
 
+-- Identidade do grupo, toda derivada do número do projeto: 'Grupo 01', login 'grupo01'
+-- e senha 'g01' + ano do período ('g012027'). A senha é uma regra que a turma conhece,
+-- e não um segredo: serve para cada grupo cair no próprio cadastro. O que for gravado
+-- errado, o painel corrige.
+create or replace function public.paineltcc_grupo_nn(p_numero int)
+returns text language sql immutable as $$
+  select lpad(p_numero::text, greatest(2, length(p_numero::text)), '0')
+$$;
+
+create or replace function public.paineltcc_grupo_rotulo(p_numero int)
+returns text language sql immutable as $$
+  select 'Grupo ' || public.paineltcc_grupo_nn(p_numero)
+$$;
+
+create or replace function public.paineltcc_grupo_usuario(p_numero int)
+returns text language sql immutable as $$
+  select 'grupo' || public.paineltcc_grupo_nn(p_numero)
+$$;
+
+create or replace function public.paineltcc_grupo_senha(p_numero int, p_periodo text)
+returns text language sql immutable as $$
+  select 'g' || public.paineltcc_grupo_nn(p_numero) || left(p_periodo, 4)
+$$;
+
+-- Projeto dono do token da página do grupo; nulo se a sessão não existe ou venceu.
+create or replace function public.paineltcc_grupo_do_token(p_token text)
+returns uuid
+language sql security definer stable set search_path = public, pg_temp as $$
+  select projeto_id from public.paineltcc_grupo_sessoes
+   where token_hash = public.paineltcc_hash('grupo', coalesce(p_token, ''))
+     and expira_em > now()
+$$;
+
 -- Mensagem de conflito, ou nulo. Procura outra banca do período, na mesma data e com
 -- horário sobreposto, em que esteja alguém de p_pessoas, seja como avaliador, seja
 -- como orientador do projeto. p_ignorar é a banca que está sendo gravada.
@@ -218,7 +288,8 @@ create or replace function public.paineltcc_banca_conflito(p_ignorar uuid, p_per
                                                            p_inicio time, p_fim time, p_pessoas uuid[])
 returns text
 language sql security definer stable set search_path = public, pg_temp as $$
-  select pr.nome || ' já está na banca de "' || p.titulo || '" (' || to_char(b.data, 'DD/MM') || ', '
+  select pr.nome || ' já está na banca de "' || coalesce(p.titulo, public.paineltcc_grupo_rotulo(p.numero))
+         || '" (' || to_char(b.data, 'DD/MM') || ', '
          || to_char(b.inicio, 'HH24:MI') || ' às ' || to_char(b.fim, 'HH24:MI') || ').'
     from public.paineltcc_bancas b
     join public.paineltcc_projetos p on p.id = b.projeto_id
@@ -318,7 +389,11 @@ begin
     'professores', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nome', nome, 'email', email) order by nome), '[]'::jsonb)
                       from paineltcc_professores where periodo = per.slug),
     'projetos', (select coalesce(jsonb_agg(jsonb_build_object(
-                          'id', p.id, 'titulo', p.titulo, 'orientador', p.orientador_id,
+                          'id', p.id, 'numero', p.numero, 'login', paineltcc_grupo_usuario(p.numero),
+                          'senha', paineltcc_grupo_senha(p.numero, p.periodo),
+                          -- titulo é o nome de exibição; tema é o que foi informado (nulo = sem tema).
+                          'titulo', coalesce(p.titulo, paineltcc_grupo_rotulo(p.numero)), 'tema', p.titulo,
+                          'resumo', p.resumo, 'grupo_em', p.grupo_em, 'orientador', p.orientador_id,
                           'alunos', (select coalesce(jsonb_agg(pa.aluno_id), '[]'::jsonb)
                                        from paineltcc_projeto_alunos pa where pa.projeto_id = p.id),
                           'entregas', (select coalesce(jsonb_agg(jsonb_build_object(
@@ -326,14 +401,14 @@ begin
                                                 'enviado_por', e.enviado_por, 'enviado_em', e.enviado_em
                                               ) order by e.enviado_em desc), '[]'::jsonb)
                                          from paineltcc_entregas e where e.projeto_id = p.id)
-                        ) order by p.titulo), '[]'::jsonb)
+                        ) order by coalesce(p.titulo, paineltcc_grupo_rotulo(p.numero))), '[]'::jsonb)
                    from paineltcc_projetos p where p.periodo = per.slug),
     'bancas', (select coalesce(jsonb_agg(jsonb_build_object(
                         'id', b.id, 'projeto', b.projeto_id, 'data', b.data,
                         'inicio', to_char(b.inicio, 'HH24:MI'), 'fim', to_char(b.fim, 'HH24:MI'),
                         'professores', (select coalesce(jsonb_agg(bp.professor_id), '[]'::jsonb)
                                           from paineltcc_banca_professores bp where bp.banca_id = b.id)
-                      ) order by b.data, b.inicio, p.titulo), '[]'::jsonb)
+                      ) order by b.data, b.inicio, coalesce(p.titulo, paineltcc_grupo_rotulo(p.numero))), '[]'::jsonb)
                  from paineltcc_bancas b join paineltcc_projetos p on p.id = b.projeto_id
                 where p.periodo = per.slug)
   );
@@ -379,27 +454,33 @@ begin
   return jsonb_build_object('ok', true, 'id', v_id);
 end $$;
 
--- Projeto: título, até max_alunos alunos do mesmo período (cada um em um só projeto)
--- e orientador opcional. A lista de alunos enviada substitui a anterior.
-create or replace function public.paineltcc_projeto_salvar(p_token text, p_periodo text, p_id uuid,
-                                                           p_titulo text, p_alunos uuid[], p_orientador uuid)
+-- Grava um projeto (grupo). É o núcleo de paineltcc_projeto_salvar (painel) e de
+-- paineltcc_grupo_salvar (página do grupo): a regra é a mesma para os dois, e esta função
+-- não confere token, por isso fica fechada para a API. Título (o tema) e resumo são
+-- opcionais; até max_alunos alunos do período, cada um em um só projeto; orientador
+-- opcional. p_id nulo cria e dá ao projeto o próximo número do período. A lista de alunos
+-- enviada substitui a anterior.
+create or replace function public.paineltcc_projeto_aplicar(p_periodo text, p_id uuid, p_titulo text, p_resumo text,
+                                                            p_alunos uuid[], p_orientador uuid, p_pelo_grupo boolean)
 returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_titulo text := paineltcc_texto(p_titulo); per record; v_id uuid; v_ocupado text;
+declare v_titulo text := paineltcc_texto(p_titulo);
+        v_resumo text := nullif(btrim(replace(coalesce(p_resumo, ''), E'\r', '')), '');
+        per record; v_id uuid; v_numero int; v_ocupado text;
         v_alunos uuid[] := coalesce((select array_agg(distinct x) from unnest(p_alunos) x where x is not null), '{}');
 begin
-  if paineltcc_usuario(p_token) is null then
-    return jsonb_build_object('ok', false, 'sessao', false, 'erro', 'Sessão expirada. Entre de novo.');
-  end if;
   select * into per from paineltcc_periodos where slug = p_periodo;
   if per.slug is null then
     return jsonb_build_object('ok', false, 'erro', 'Período não cadastrado.');
   end if;
-  if v_titulo is null or char_length(v_titulo) > 300 then
-    return jsonb_build_object('ok', false, 'erro', 'Informe o título do projeto (até 300 caracteres).');
+  if char_length(v_titulo) > 300 then
+    return jsonb_build_object('ok', false, 'erro', 'O tema tem até 300 caracteres.');
+  end if;
+  if char_length(v_resumo) > 3000 then
+    return jsonb_build_object('ok', false, 'erro', 'O resumo tem até 3000 caracteres.');
   end if;
   if cardinality(v_alunos) > per.max_alunos then
-    return jsonb_build_object('ok', false, 'erro', 'Um projeto tem no máximo ' || per.max_alunos || ' alunos.');
+    return jsonb_build_object('ok', false, 'erro', 'Um grupo tem no máximo ' || per.max_alunos || ' alunos.');
   end if;
   if (select count(*) from paineltcc_alunos where id = any(v_alunos) and periodo = per.slug) <> cardinality(v_alunos) then
     return jsonb_build_object('ok', false, 'erro', 'Há aluno que não pertence a este período.');
@@ -410,6 +491,7 @@ begin
   end if;
 
   if p_id is not null and p_orientador is not null then
+    perform pg_advisory_xact_lock(hashtext('paineltcc_bancas:' || per.slug));
     v_ocupado := paineltcc_orientador_conflito(p_id, p_orientador);
     if v_ocupado is not null then
       return jsonb_build_object('ok', false, 'erro', v_ocupado);
@@ -421,16 +503,19 @@ begin
    where pa.aluno_id = any(v_alunos) and (p_id is null or pa.projeto_id <> p_id)
    limit 1;
   if v_ocupado is not null then
-    return jsonb_build_object('ok', false, 'erro', v_ocupado || ' já está em outro projeto.');
+    return jsonb_build_object('ok', false, 'erro', v_ocupado || ' já está em outro grupo.');
   end if;
 
   if p_id is null then
-    insert into paineltcc_projetos (periodo, titulo, orientador_id)
-    values (per.slug, v_titulo, p_orientador) returning id into v_id;
+    perform pg_advisory_xact_lock(hashtext('paineltcc_grupos:' || per.slug));
+    select coalesce(max(numero), 0) + 1 into v_numero from paineltcc_projetos where periodo = per.slug;
+    insert into paineltcc_projetos (periodo, numero, titulo, resumo, orientador_id)
+    values (per.slug, v_numero, v_titulo, v_resumo, p_orientador) returning id into v_id;
   else
     update paineltcc_projetos
-       set titulo = v_titulo, orientador_id = p_orientador, atualizado_em = now()
-     where id = p_id and periodo = per.slug returning id into v_id;
+       set titulo = v_titulo, resumo = v_resumo, orientador_id = p_orientador, atualizado_em = now(),
+           grupo_em = case when p_pelo_grupo then now() else grupo_em end
+     where id = p_id and periodo = per.slug returning id, numero into v_id, v_numero;
     if v_id is null then
       return jsonb_build_object('ok', false, 'erro', 'Projeto não encontrado.');
     end if;
@@ -444,10 +529,25 @@ begin
   select v_id, x from unnest(v_alunos) x
   on conflict (projeto_id, aluno_id) do nothing;
 
-  return jsonb_build_object('ok', true, 'id', v_id);
+  return jsonb_build_object('ok', true, 'id', v_id, 'numero', v_numero);
 exception when unique_violation then
   -- Dois cadastros simultâneos do mesmo aluno: a constraint decide.
-  return jsonb_build_object('ok', false, 'erro', 'Um dos alunos acabou de entrar em outro projeto. Atualize a página.');
+  return jsonb_build_object('ok', false, 'erro', 'Um dos alunos acabou de entrar em outro grupo. Atualize a página.');
+end $$;
+
+-- Projeto pelo painel. A assinatura antiga, sem o resumo, sai para não sobrar uma versão
+-- que cria projeto sem número.
+drop function if exists public.paineltcc_projeto_salvar(text, text, uuid, text, uuid[], uuid);
+
+create or replace function public.paineltcc_projeto_salvar(p_token text, p_periodo text, p_id uuid, p_titulo text,
+                                                           p_resumo text, p_alunos uuid[], p_orientador uuid)
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if paineltcc_usuario(p_token) is null then
+    return jsonb_build_object('ok', false, 'sessao', false, 'erro', 'Sessão expirada. Entre de novo.');
+  end if;
+  return paineltcc_projeto_aplicar(p_periodo, p_id, p_titulo, p_resumo, p_alunos, p_orientador, false);
 end $$;
 
 -- Exclusão definitiva. Aluno sai do projeto em que estava; projeto fica sem o
@@ -663,11 +763,11 @@ begin
     'prazo', case p_tipo when 'parcial' then per.parcial_prazo else per.final_prazo end,
     'projetos', case when not v_aberta then '[]'::jsonb else (
       select coalesce(jsonb_agg(jsonb_build_object(
-               'id', p.id, 'titulo', p.titulo,
+               'id', p.id, 'titulo', coalesce(p.titulo, paineltcc_grupo_rotulo(p.numero)),
                'alunos', (select coalesce(jsonb_agg(a.nome order by a.nome), '[]'::jsonb)
                             from paineltcc_projeto_alunos pa join paineltcc_alunos a on a.id = pa.aluno_id
                            where pa.projeto_id = p.id)
-             ) order by p.titulo), '[]'::jsonb)
+             ) order by coalesce(p.titulo, paineltcc_grupo_rotulo(p.numero))), '[]'::jsonb)
         from paineltcc_projetos p where p.periodo = per.slug) end);
 end $$;
 
@@ -754,7 +854,8 @@ begin
   if p_tipo not in ('parcial', 'final') or not paineltcc_aberta(p_periodo, p_tipo) then
     return jsonb_build_object('ok', false, 'erro', 'A entrega está fechada.');
   end if;
-  select titulo into v_titulo from paineltcc_projetos where id = p_projeto and periodo = p_periodo;
+  select coalesce(titulo, paineltcc_grupo_rotulo(numero)) into v_titulo
+    from paineltcc_projetos where id = p_projeto and periodo = p_periodo;
   if v_titulo is null then
     return jsonb_build_object('ok', false, 'erro', 'Escolha o projeto na lista.');
   end if;
@@ -799,6 +900,91 @@ begin
   return v_bin;
 end $$;
 
+-- ---------------------------------------------------------------- página do grupo
+
+-- Login do grupo: 'grupo01' e a senha da regra. Aceita maiúsculas e espaço sobrando,
+-- que é como o celular costuma mandar.
+create or replace function public.paineltcc_grupo_entrar(p_periodo text, p_usuario text, p_senha text)
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_usuario text := lower(regexp_replace(coalesce(p_usuario, ''), '\s', '', 'g'));
+        v_id uuid; v_numero int; v_token text;
+begin
+  if v_usuario ~ '^grupo[0-9]{1,3}$' then
+    select id, numero into v_id, v_numero from paineltcc_projetos
+     where periodo = p_periodo and numero = substring(v_usuario from 6)::int;
+  end if;
+  if v_id is null or lower(btrim(coalesce(p_senha, ''))) <> paineltcc_grupo_senha(v_numero, p_periodo) then
+    perform pg_sleep(0.4);
+    return jsonb_build_object('ok', false, 'erro', 'Grupo ou senha incorretos.');
+  end if;
+
+  delete from paineltcc_grupo_sessoes where expira_em < now();
+  v_token := paineltcc_novo_token();
+  insert into paineltcc_grupo_sessoes (token_hash, projeto_id, expira_em)
+  values (paineltcc_hash('grupo', v_token), v_id, now() + interval '12 hours');
+
+  return jsonb_build_object('ok', true, 'token', v_token, 'grupo', paineltcc_grupo_rotulo(v_numero));
+end $$;
+
+create or replace function public.paineltcc_grupo_sair(p_token text)
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  delete from paineltcc_grupo_sessoes where token_hash = paineltcc_hash('grupo', coalesce(p_token, ''));
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- O que a página do grupo mostra: o cadastro do próprio grupo e as duas listas de
+-- escolha, que são os alunos e os professores que o painel cadastrou no período.
+-- Só nomes saem daqui; e-mail fica no painel. De quem já está em outro grupo sai
+-- apenas a marca 'ocupado'.
+create or replace function public.paineltcc_grupo_dados(p_token text)
+returns jsonb
+language plpgsql security definer stable set search_path = public, pg_temp as $$
+declare v_id uuid := paineltcc_grupo_do_token(p_token); proj record; per record;
+begin
+  if v_id is null then
+    return jsonb_build_object('ok', false, 'sessao', false, 'erro', 'Sessão expirada. Entre de novo.');
+  end if;
+  select * into proj from paineltcc_projetos where id = v_id;
+  select * into per from paineltcc_periodos where slug = proj.periodo;
+
+  return jsonb_build_object(
+    'ok', true,
+    'periodo', jsonb_build_object('slug', per.slug, 'rotulo', per.rotulo, 'max_alunos', per.max_alunos),
+    'grupo', jsonb_build_object(
+               'numero', proj.numero, 'rotulo', paineltcc_grupo_rotulo(proj.numero),
+               'titulo', proj.titulo, 'resumo', proj.resumo, 'orientador', proj.orientador_id,
+               'alunos', (select coalesce(jsonb_agg(pa.aluno_id), '[]'::jsonb)
+                            from paineltcc_projeto_alunos pa where pa.projeto_id = proj.id),
+               'salvo_em', proj.grupo_em),
+    'alunos', (select coalesce(jsonb_agg(jsonb_build_object(
+                        'id', a.id, 'nome', a.nome,
+                        'ocupado', exists (select 1 from paineltcc_projeto_alunos pa
+                                            where pa.aluno_id = a.id and pa.projeto_id <> proj.id)
+                      ) order by a.nome), '[]'::jsonb)
+                 from paineltcc_alunos a where a.periodo = per.slug),
+    'professores', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'nome', nome) order by nome), '[]'::jsonb)
+                      from paineltcc_professores where periodo = per.slug)
+  );
+end $$;
+
+-- O grupo grava tema, resumo, orientador e membros do próprio projeto, e só dele:
+-- o projeto vem do token, nunca de um parâmetro.
+create or replace function public.paineltcc_grupo_salvar(p_token text, p_titulo text, p_resumo text,
+                                                         p_alunos uuid[], p_orientador uuid)
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_id uuid := paineltcc_grupo_do_token(p_token); v_periodo text;
+begin
+  if v_id is null then
+    return jsonb_build_object('ok', false, 'sessao', false, 'erro', 'Sessão expirada. Entre de novo.');
+  end if;
+  select periodo into v_periodo from paineltcc_projetos where id = v_id;
+  return paineltcc_projeto_aplicar(v_periodo, v_id, p_titulo, p_resumo, p_alunos, p_orientador, true);
+end $$;
+
 -- ---------------------------------------------------------------- grants
 
 revoke all on function public.paineltcc_hash(text, text) from public, anon, authenticated;
@@ -808,6 +994,12 @@ revoke all on function public.paineltcc_texto(text) from public, anon, authentic
 revoke all on function public.paineltcc_aberta(text, text) from public, anon, authenticated;
 revoke all on function public.paineltcc_banca_conflito(uuid, text, date, time, time, uuid[]) from public, anon, authenticated;
 revoke all on function public.paineltcc_orientador_conflito(uuid, uuid) from public, anon, authenticated;
+revoke all on function public.paineltcc_grupo_nn(int) from public, anon, authenticated;
+revoke all on function public.paineltcc_grupo_rotulo(int) from public, anon, authenticated;
+revoke all on function public.paineltcc_grupo_usuario(int) from public, anon, authenticated;
+revoke all on function public.paineltcc_grupo_senha(int, text) from public, anon, authenticated;
+revoke all on function public.paineltcc_grupo_do_token(text) from public, anon, authenticated;
+revoke all on function public.paineltcc_projeto_aplicar(text, uuid, text, text, uuid[], uuid, boolean) from public, anon, authenticated;
 
 do $$
 declare f text;
@@ -817,7 +1009,7 @@ begin
     'paineltcc_sair(text)',
     'paineltcc_dados(text, text)',
     'paineltcc_pessoa_salvar(text, text, text, uuid, text, text)',
-    'paineltcc_projeto_salvar(text, text, uuid, text, uuid[], uuid)',
+    'paineltcc_projeto_salvar(text, text, uuid, text, text, uuid[], uuid)',
     'paineltcc_remover(text, text, uuid)',
     'paineltcc_orientador_definir(text, uuid, uuid)',
     'paineltcc_bancas_config(text, text, date, date, int[])',
@@ -826,7 +1018,11 @@ begin
     'paineltcc_formulario(text, text)',
     'paineltcc_subir_parte(text, int, int, text)',
     'paineltcc_entregar(text, text, uuid, text, text, text)',
-    'paineltcc_pdf(text)'] loop
+    'paineltcc_pdf(text)',
+    'paineltcc_grupo_entrar(text, text, text)',
+    'paineltcc_grupo_sair(text)',
+    'paineltcc_grupo_dados(text)',
+    'paineltcc_grupo_salvar(text, text, text, uuid[], uuid)'] loop
     execute format('revoke all on function public.%s from public', f);
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;

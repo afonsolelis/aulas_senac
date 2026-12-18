@@ -41,6 +41,9 @@ mesmo do `aulas_mackenzie`, em projeto separado.
   `pages/painel_tccs_<ano>_<sem>.html` (painel de cada período) usam as RPCs com token;
   `pages/tcc1/entrega/` usa `paineltcc_formulario`, `paineltcc_subir_parte` e `paineltcc_entregar` sem token.
   Os PDFs ficam em `paineltcc_arquivos` e saem por `GET /rpc/paineltcc_pdf?p_caminho=<periodo>/<uuid>.pdf`.
+  Cada projeto é um grupo com login próprio (`grupo01`, senha `g01` + ano): `pages/tcc1/grupo.html` usa
+  `paineltcc_grupo_entrar`, `paineltcc_grupo_dados` e `paineltcc_grupo_salvar`, com um token que só alcança o
+  projeto do grupo, para informar tema, resumo, orientador e membros.
   Não depende de `hubtcc_` nem de `hubbanca_`. Depois do schema, crie a conta de acesso com
   `postgrest/paineltcc-admin.sql`, passando a senha na linha de comando:
   `psql ... -v ON_ERROR_STOP=1 -v senha='<senha>' -f postgrest/paineltcc-admin.sql`.

@@ -1078,6 +1078,102 @@
   margin-top: 1.25rem;
 }
 
+/* ---------- projetos: login do grupo e tema na tabela ---------- */
+.ptcc-login {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.ptcc-login + .ptcc-sub {
+  white-space: nowrap;
+}
+
+.ptcc-tema {
+  min-width: 14rem;
+  max-width: 28rem;
+}
+
+.ptcc-table .ptcc-tema__resumo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* ---------- página do grupo (pages/tcc1/grupo.html) ---------- */
+.ptcc-grupo {
+  max-width: 780px;
+}
+
+.ptcc-grupo a {
+  color: var(--ptcc-accent-strong);
+}
+
+.ptcc-grupo__resumo .ptcc-progresso {
+  margin-top: 1rem;
+}
+
+.ptcc-passo__titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ptcc-passo__n {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--ptcc-accent-soft);
+  color: var(--ptcc-accent-strong);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ptcc-passo--ok .ptcc-passo__n {
+  background: var(--ptcc-ok-soft);
+  color: var(--ptcc-ok);
+}
+
+.ptcc-passo .form-text {
+  color: var(--ptcc-muted);
+}
+
+.ptcc-passo__rodape {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: 0.35rem;
+  color: var(--ptcc-muted);
+  font-size: 0.85rem;
+}
+
+.ptcc-passo__rodape span + span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.ptcc-membros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 0.4rem 1rem;
+}
+
+.ptcc-membros .form-check {
+  margin-bottom: 0;
+}
+
+.ptcc-membros .form-check-input:disabled ~ .form-check-label {
+  opacity: 0.6;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ptcc-periodo,
   .ptcc-periodo__cta i,

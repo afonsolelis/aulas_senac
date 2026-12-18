@@ -205,8 +205,24 @@ decisão → síntese. Portado de `~/repos/aulas` com prefixo **`hubtbl_`** — 
 ## TCC1 2027.1: entregas na disciplina, gestão no Painel de TCCs (`paineltcc_*`)
 
 A partir de 2027.1 a gestão do TCC sai da disciplina e fica no **Painel de TCCs**. A home da disciplina
-(`pages/home_tcc1_2027_1.html`) só leva aos dois formulários de entrega; quem cadastra, orienta, monta banca
-e abre entrega é o painel. Tudo no mesmo banco, `postgrest/paineltcc.sql` (idempotente, sem `drop`).
+(`pages/home_tcc1_2027_1.html`) leva à área do grupo e aos dois formulários de entrega; quem cria grupo,
+cadastra aluno e professor, monta banca e abre entrega é o painel. Tudo no mesmo banco,
+`postgrest/paineltcc.sql` (idempotente, sem `drop` de tabela ou de dado).
+
+### Área do grupo (`pages/tcc1/grupo.html`)
+
+- **Cada projeto é um grupo.** O painel cria o grupo, que recebe o próximo número do período
+  (`paineltcc_projetos.numero`). Do número saem o login (`grupo01`) e a senha (`g01` + ano do período,
+  `g012027`), que o painel mostra na lista de projetos. A senha é uma regra que a turma conhece, e não um
+  segredo: serve para cada grupo cair no próprio cadastro, e o painel corrige o que for gravado errado.
+- A página marca `<body data-periodo="2027-1">` e usa `js/painel-tccs-grupo.js`. O grupo informa só
+  **tema, resumo, orientador e membros**. Orientador e membros saem das listas que o painel cadastrou no
+  período; com a lista vazia, o campo fica travado. Aluno que já está em outro grupo aparece travado.
+- O que o grupo grava aparece no painel na hora (com `grupo_em`, a última gravação do grupo), e o painel
+  continua podendo editar tudo. As duas gravações passam pela mesma função, `paineltcc_projeto_aplicar`,
+  fechada para a API: `paineltcc_projeto_salvar` (token do painel) e `paineltcc_grupo_salvar` (token do
+  grupo, que só alcança o próprio projeto).
+- Projeto sem tema aparece como "Grupo NN" no painel, nas mensagens de conflito e no formulário de entrega.
 
 ### Formulários de entrega (`pages/tcc1/entrega/parcial.html` e `final.html`)
 
@@ -231,11 +247,12 @@ São duas páginas, com o mesmo login, o mesmo `js/painel-tccs.js` e o mesmo `cs
 
 Seções do painel do período:
 
-- **Visão geral:** quatro indicadores, a lista de pendências (aluno sem projeto, projeto sem orientador,
+- **Visão geral:** quatro indicadores, a lista de pendências (aluno sem projeto, grupo sem tema, projeto sem orientador,
   projeto sem banca, banca sem avaliador, entrega aberta sem envio), as próximas bancas e o estado das entregas.
 - **Alunos, Projetos e Professores:** lista com busca, cadastrar, editar e excluir. Um aluno entra em no
-  máximo um projeto; um projeto tem até `max_alunos` (3). A lista de projetos mostra a banca e o link do PDF
-  mais recente de cada entrega.
+  máximo um projeto; um projeto tem até `max_alunos` (3). Em Projetos, o botão **Criar grupo** cria o
+  projeto com tudo opcional, e a lista mostra o login e a senha do grupo, o tema e o resumo, a banca e o
+  link do PDF mais recente de cada entrega.
 - **Orientação:** liga professor e projeto num seletor por linha.
 - **Bancas:** pede primeiro o período das bancas (primeiro dia, último dia e dias da semana, gravados em
   `paineltcc_periodos` por `paineltcc_bancas_config`) e então mostra o **organizador**: uma bandeja com os
@@ -262,7 +279,7 @@ Regras do banco e do acesso:
   `-v senha=...` no `psql`. Nenhuma tabela é legível pela API; só os formulários de entrega usam RPC sem token.
 - **Período novo:** `insert` em `paineltcc_periodos`, uma cópia de `pages/painel_tccs_2027_1.html` com o
   `data-periodo` do slug e os formulários do semestre, mais um cartão `a.ptcc-periodo` na entrada apontando
-  para ela, e as duas páginas de entrega do semestre.
+  para ela, as duas páginas de entrega e a página do grupo do semestre (`data-form-grupo` no painel).
 - **`hubtcc_*` é legado.** As páginas `pages/tcc1/acompanhamento/` e `js/hubtcc.js` foram removidas; as
   tabelas e funções de `postgrest/hubtcc.sql` continuam no banco, sem uso e sem dado. Não escreva mais nelas.
   O TCC2 2026.2 (`hubdeposito_*`, `hubbanca_*`) não mudou.

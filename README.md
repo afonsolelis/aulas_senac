@@ -26,7 +26,7 @@ aulas_senac/
 │   │   └── prova/                  # correção da prova escrita, uma página por turma
 │   └── tcc2/                       # slides + material/ de TCC2 (2026.2)
 │       └── entrega/                # depósito do PDF final, professor, coordenação e banca
-│   └── tcc1/entrega/               # TCC1 2027.1: formulários de entrega parcial e final
+│   └── tcc1/                       # TCC1 2027.1: área do grupo (grupo.html) e formulários de entrega (entrega/)
 ├── css/                            # style.css, slides.css, base-styles.css
 ├── js/standard_slides.js           # navegação prev/next/fullscreen/progress
 ├── config/
@@ -102,14 +102,15 @@ O banco guarda só o hash dos tokens. Token de professor perdido se resolve com 
 
 ## TCC1 2027.1 e Painel de TCCs
 
-A partir de 2027.1 a disciplina só recebe as entregas; a gestão fica no Painel de TCCs. Banco em `postgrest/paineltcc.sql`:
+A partir de 2027.1 a disciplina tem a área do grupo e as entregas; a gestão fica no Painel de TCCs. Banco em `postgrest/paineltcc.sql`:
 
 | Página | Quem usa | O que faz |
 |---|---|---|
+| `pages/tcc1/grupo.html` | grupo | área do grupo: entra com o login do grupo (`grupo01`) e informa tema, resumo, orientador e membros |
 | `pages/tcc1/entrega/parcial.html` | aluno | entrega parcial (Semana 8): escolhe o projeto, informa o nome e envia o PDF |
 | `pages/tcc1/entrega/final.html` | aluno | entrega final (Semana 26), no mesmo formato |
 | `pages/painel_tccs.html` | professor | entrada do painel: um cartão por período, com o resumo dele |
-| `pages/painel_tccs_2027_1.html` | professor | painel do 2027.1: visão geral com pendências; cadastros de alunos, projetos e orientadores; orientação; bancas com data e horário sem conflito; abertura e prazo das entregas; PDFs recebidos |
+| `pages/painel_tccs_2027_1.html` | professor | painel do 2027.1: visão geral com pendências; cadastros de alunos, projetos (um por grupo, com login e senha) e orientadores; orientação; bancas com data e horário sem conflito; abertura e prazo das entregas; PDFs recebidos |
 
 O painel pede login, conferido no banco. A conta é criada por `postgrest/paineltcc-admin.sql`, com a senha passada na linha de comando do `psql`. As páginas antigas de `pages/tcc1/acompanhamento/` foram removidas; `postgrest/hubtcc.sql` ficou como legado.
 

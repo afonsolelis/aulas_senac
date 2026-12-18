@@ -5,6 +5,8 @@
  *   pages/painel_tccs_<ano>_<sem>.html  um .painel-periodo[data-periodo], que vira o painel completo:
  *                                       visão geral, alunos, projetos, professores, orientação, bancas e entregas.
  * As bancas são organizadas num calendário de horários, por arrastar e soltar, e cada movimento é gravado na hora.
+ * Cada projeto é um grupo, com login próprio: o que o grupo grava em pages/tcc1/grupo.html (tema, resumo,
+ * orientador e membros) aparece aqui, e o painel continua podendo editar tudo.
  * A seção aberta do painel fica no hash da URL (#bancas), então recarregar e voltar funcionam.
  *
  * Fala com o PostgREST do Senac pelas RPCs paineltcc_* (postgrest/paineltcc.sql), usando
@@ -18,8 +20,9 @@
   var TIPOS = {
     alunos: { rotulo: 'Alunos', um: 'aluno', api: 'aluno', botao: 'Cadastrar aluno', icone: 'fa-user-graduate',
       vazio: 'Nenhum aluno cadastrado.', descricao: 'Cada aluno entra em no máximo um projeto.' },
-    projetos: { rotulo: 'Projetos', um: 'projeto', api: 'projeto', botao: 'Cadastrar projeto', icone: 'fa-diagram-project',
-      vazio: 'Nenhum projeto cadastrado.', descricao: 'Título, alunos, orientador, banca e o PDF mais recente de cada entrega.' },
+    projetos: { rotulo: 'Projetos', um: 'projeto', api: 'projeto', botao: 'Criar grupo', icone: 'fa-diagram-project',
+      vazio: 'Nenhum grupo criado.',
+      descricao: 'Cada projeto é um grupo com login próprio. O grupo informa tema, resumo, orientador e membros na página dele, e você ajusta aqui.' },
     professores: { rotulo: 'Professores orientadores', um: 'professor orientador', api: 'professor', botao: 'Cadastrar professor',
       icone: 'fa-chalkboard-user', vazio: 'Nenhum professor orientador cadastrado.', descricao: 'Quem orienta projetos e compõe as bancas do período.' }
   };
@@ -207,7 +210,8 @@
     var ultimoLugar = null;      // { data, slot } da última banca marcada, sugerido na próxima
     var recadoBancas = null;     // { erro, texto } mostrado no quadro de bancas
     var avisoEntregas = '';
-    var formularios = { parcial: raiz.getAttribute('data-form-parcial'), final: raiz.getAttribute('data-form-final') };
+    var formularios = { parcial: raiz.getAttribute('data-form-parcial'), final: raiz.getAttribute('data-form-final'),
+      grupo: raiz.getAttribute('data-form-grupo') };
 
     async function carregar() {
       if (!dados) raiz.replaceChildren(el('p', { class: 'text-muted small mb-0', text: 'Carregando…' }));
@@ -288,7 +292,8 @@
       function mais(n, um, varios, id) { if (n > 0) lista.push({ n: n, texto: n === 1 ? um : varios, secao: id }); }
       if (!dados.alunos.length) lista.push({ texto: 'Cadastrar os alunos do período', secao: 'alunos' });
       if (!dados.professores.length) lista.push({ texto: 'Cadastrar os professores orientadores', secao: 'professores' });
-      if (!dados.projetos.length) lista.push({ texto: 'Cadastrar os projetos', secao: 'projetos' });
+      if (!dados.projetos.length) lista.push({ texto: 'Criar os grupos', secao: 'projetos' });
+      mais(dados.projetos.filter(function (p) { return !p.tema; }).length, 'grupo sem tema informado', 'grupos sem tema informado', 'projetos');
       mais(dados.alunos.filter(function (a) { return !projetoDoAluno(a.id); }).length, 'aluno sem projeto', 'alunos sem projeto', 'alunos');
       mais(dados.projetos.filter(function (p) { return !p.alunos.length; }).length, 'projeto sem aluno vinculado', 'projetos sem aluno vinculado', 'projetos');
       mais(dados.projetos.filter(function (p) { return !p.orientador; }).length, 'projeto sem orientador', 'projetos sem orientador', 'orientacao');
@@ -377,8 +382,14 @@
 
     function abrirProjeto(item) {
       var m = garantirModal();
-      m.titulo.textContent = (item ? 'Editar ' : 'Cadastrar ') + 'projeto';
+      m.titulo.textContent = item ? 'Editar grupo ' + item.login.slice(5) : 'Criar grupo';
       m.erro.hidden = true;
+
+      var acesso = el('p', { class: 'ptcc-sub', text: item
+        ? 'O grupo entra com o login ' + item.login + ' e a senha ' + item.senha + '.'
+        : 'O grupo recebe o próximo número, que define o login e a senha. O que ficar em branco, o grupo preenche na página dele.' });
+      var resumo = el('textarea', { class: 'form-control', id: 'ptcc-resumo', rows: '4', maxlength: '3000' });
+      resumo.value = (item && item.resumo) || '';
 
       var marcados = (item && item.alunos) || [];
       var caixas = dados.alunos.map(function (a) {
@@ -396,10 +407,12 @@
           })));
 
       m.corpo.replaceChildren(
-        campoTexto('ptcc-titulo', 'Título do projeto', item && item.titulo, 'text', true, 300),
+        acesso,
+        campoTexto('ptcc-titulo', 'Tema do TCC', item && item.tema, 'text', false, 300),
+        el('div', { class: 'mb-3' }, [el('label', { class: 'form-label', for: 'ptcc-resumo', text: 'Resumo (opcional)' }), resumo]),
         el('fieldset', { class: 'mb-3' }, [
           el('legend', { class: 'form-label fs-6', text: 'Alunos (até ' + maxAlunos + ')' })
-        ].concat(caixas.length ? caixas : [el('p', { class: 'small text-muted mb-0', text: 'Cadastre os alunos antes para vinculá-los ao projeto.' })])),
+        ].concat(caixas.length ? caixas : [el('p', { class: 'small text-muted mb-0', text: 'Cadastre os alunos antes para vinculá-los ao grupo.' })])),
         el('div', { class: 'mb-1' }, [
           el('label', { class: 'form-label', for: 'ptcc-orientador', text: 'Professor orientador' }), select,
           dados.professores.length ? null : el('p', { class: 'small text-muted mt-1 mb-0', text: 'Nenhum professor orientador cadastrado ainda.' })
@@ -408,10 +421,10 @@
       m.aoSalvar = function () {
         var titulo = m.corpo.querySelector('#ptcc-titulo').value.trim();
         var alunos = Array.prototype.map.call(m.corpo.querySelectorAll('.form-check-input:checked'), function (c) { return c.value; });
-        if (!titulo) return 'Informe o título do projeto.';
-        if (alunos.length > maxAlunos) return 'Um projeto tem no máximo ' + maxAlunos + ' alunos.';
+        if (alunos.length > maxAlunos) return 'Um grupo tem no máximo ' + maxAlunos + ' alunos.';
         return gravar('paineltcc_projeto_salvar', {
-          p_periodo: periodo, p_id: item ? item.id : null, p_titulo: titulo, p_alunos: alunos, p_orientador: select.value || null
+          p_periodo: periodo, p_id: item ? item.id : null, p_titulo: titulo || null, p_resumo: resumo.value.trim() || null,
+          p_alunos: alunos, p_orientador: select.value || null
         });
       };
       m.bs.show();
@@ -424,8 +437,9 @@
       var ligados = tipo === 'alunos' ? dados.projetos.filter(function (p) { return p.alunos.indexOf(item.id) >= 0; })
         : tipo === 'professores' ? dados.projetos.filter(function (p) { return p.orientador === item.id; }) : [];
       if (ligados.length) pergunta += '\n\nEle também sai de ' + ligados.length + (ligados.length === 1 ? ' projeto.' : ' projetos.');
-      if (tipo === 'projetos' && (item.entregas.length || bancaDoProjeto(item.id))) {
-        pergunta += '\n\nA banca e as entregas deste projeto também são apagadas.';
+      if (tipo === 'projetos') {
+        pergunta += '\n\nO login ' + item.login + ' deixa de funcionar.';
+        if (item.entregas.length || bancaDoProjeto(item.id)) pergunta += ' A banca e as entregas deste projeto também são apagadas.';
       }
       if (!window.confirm(pergunta)) return;
       var msg = await gravar('paineltcc_remover', { p_tipo: TIPOS[tipo].api, p_id: item.id });
@@ -507,7 +521,7 @@
     // ----- cadastros: alunos, projetos e professores -----
     function colunas(tipo) {
       if (tipo === 'alunos') return ['Nome', 'E-mail', 'Projeto'];
-      if (tipo === 'projetos') return ['Título', 'Alunos', 'Orientador', 'Banca', 'Entregas'];
+      if (tipo === 'projetos') return ['Grupo', 'Tema', 'Alunos', 'Orientador', 'Banca', 'Entregas'];
       return ['Nome', 'E-mail', 'Orienta', 'Avalia'];
     }
     function celulas(tipo, item) {
@@ -517,7 +531,13 @@
       }
       if (tipo === 'projetos') {
         var banca = bancaDoProjeto(item.id);
-        return [item.titulo, nomesDosAlunos(item) || chip('warn', 'Sem alunos'),
+        return [
+          el('div', {}, [el('span', { class: 'ptcc-login', text: item.login }), el('span', { class: 'ptcc-sub', text: 'senha ' + item.senha })]),
+          el('div', { class: 'ptcc-tema' }, [
+            item.tema ? el('span', { class: 'fw-semibold', text: item.tema }) : chip('warn', 'Sem tema'),
+            item.resumo ? el('span', { class: 'ptcc-sub ptcc-tema__resumo', title: item.resumo, text: item.resumo }) : null,
+            item.grupo_em ? el('span', { class: 'ptcc-sub', text: 'Gravado pelo grupo em ' + diaHora(item.grupo_em) }) : null]),
+          nomesDosAlunos(item) || chip('warn', 'Sem alunos'),
           nomeDe(dados.professores, item.orientador) || chip('warn', 'Sem orientador'),
           banca ? dataCurta(banca.data) + ', ' + rotuloSlot(slotDaBanca(banca)).toLowerCase() : chip('off', 'Sem banca'),
           entregasDoProjeto(item)];
@@ -527,7 +547,7 @@
       return [item.nome, item.email || '—', plural(orienta, 'projeto', 'projetos'), plural(avalia, 'banca', 'bancas')];
     }
     function textoDeBusca(tipo, item) {
-      if (tipo === 'projetos') return semAcento(item.titulo + ' ' + nomesDosAlunos(item) + ' ' + (nomeDe(dados.professores, item.orientador) || ''));
+      if (tipo === 'projetos') return semAcento(item.login + ' ' + item.titulo + ' ' + nomesDosAlunos(item) + ' ' + (nomeDe(dados.professores, item.orientador) || ''));
       var p = tipo === 'alunos' ? projetoDoAluno(item.id) : null;
       return semAcento(item.nome + ' ' + (item.email || '') + ' ' + (p ? p.titulo : ''));
     }
@@ -537,8 +557,7 @@
       cab.push(el('th', { scope: 'col', class: 'text-end', text: 'Ações' }));
       var linhas = itens.map(function (item) {
         var tds = celulas(tipo, item).map(function (t, i) {
-          if (typeof t !== 'string') return el('td', {}, [t]);
-          return el(i === 0 ? 'th' : 'td', i === 0 ? { scope: 'row', class: 'fw-semibold', text: t } : { text: t });
+          return el(i === 0 ? 'th' : 'td', i === 0 ? { scope: 'row', class: 'fw-semibold' } : {}, [t]);
         });
         var rotulo = item.nome || item.titulo;
         tds.push(el('td', { class: 'text-end text-nowrap' }, [
@@ -566,6 +585,8 @@
       function preencher() {
         var q = semAcento(filtro[tipo]).trim();
         var itens = dados[tipo].filter(function (i) { return !q || textoDeBusca(tipo, i).indexOf(q) >= 0; });
+        // Os projetos chegam em ordem de título; aqui valem na ordem dos logins (grupo01, grupo02...).
+        if (tipo === 'projetos') itens.sort(function (a, b) { return a.numero - b.numero; });
         caixa.replaceChildren(itens.length ? tabela(tipo, itens) : vazio('fa-magnifying-glass', 'Nada encontrado para "' + filtro[tipo].trim() + '".'));
       }
       var busca = el('input', { class: 'form-control', type: 'search', placeholder: 'Buscar', 'aria-label': 'Buscar em ' + cfg.rotulo.toLowerCase(),
@@ -573,9 +594,13 @@
       busca.addEventListener('input', function () { filtro[tipo] = busca.value; preencher(); });
       preencher();
 
+      var paginaDoGrupo = tipo === 'projetos' && formularios.grupo
+        ? el('a', { class: 'btn btn-outline-secondary rounded-pill', href: formularios.grupo, target: '_blank', rel: 'noopener', 'data-pagina-grupo': true },
+          [icone('fa-arrow-up-right-from-square'), 'Página do grupo'])
+        : null;
       return [
         topo(cfg.rotulo + ' (' + dados[tipo].length + ')', cfg.descricao,
-          [el('div', { class: 'ptcc-busca' }, [soIcone('fa-magnifying-glass'), busca]), cadastrar]),
+          [el('div', { class: 'ptcc-busca' }, [soIcone('fa-magnifying-glass'), busca]), paginaDoGrupo, cadastrar]),
         cartao(null, null, [caixa], true)
       ];
     }
@@ -584,7 +609,7 @@
     function secaoOrientacao() {
       var cabecalho = topo('Orientação', 'Escolha o orientador de cada projeto. O número ao lado do nome é quantos projetos o professor já orienta.');
       if (!dados.projetos.length) {
-        return [cabecalho, cartao(null, null, [vazio('fa-people-arrows', 'Cadastre os projetos para definir os orientadores.', botaoIr('Ir para projetos', 'projetos'))], true)];
+        return [cabecalho, cartao(null, null, [vazio('fa-people-arrows', 'Crie os grupos para definir os orientadores.', botaoIr('Ir para projetos', 'projetos'))], true)];
       }
       var linhas = dados.projetos.map(function (proj) {
         var select = el('select', { class: 'form-select form-select-sm', 'aria-label': 'Orientador de ' + proj.titulo, 'data-orientador-de': proj.id },
@@ -907,7 +932,7 @@
       var conteudo = semBanca.length ? semBanca.map(function (p) { return cartaoBanca(p, null); })
         : [el('p', { class: 'ptcc-sub mb-0', text: dados.projetos.length
           ? 'Todos os projetos têm banca. Para desmarcar, arraste a banca do calendário para cá.'
-          : 'Cadastre os projetos para marcar as bancas.' })];
+          : 'Crie os grupos para marcar as bancas.' })];
       var bandeja = el('section', { class: 'ptcc-bandeja', 'data-bandeja': true }, [
         el('div', { class: 'ptcc-bandeja__topo' }, [
           el('h3', { class: 'ptcc-card__titulo', text: 'Projetos sem banca (' + semBanca.length + ')' }),
@@ -1010,7 +1035,7 @@
               el('td', {}, [celulaEntrega(p, 'parcial')]),
               el('td', {}, [celulaEntrega(p, 'final')])]);
           }))])])
-        : vazio('fa-file-arrow-up', 'Cadastre os projetos para receber as entregas.', botaoIr('Ir para projetos', 'projetos'));
+        : vazio('fa-file-arrow-up', 'Crie os grupos para receber as entregas.', botaoIr('Ir para projetos', 'projetos'));
 
       return [
         topo('Entregas', 'Os alunos só veem o formulário com a entrega aberta. Sem prazo, ela fica aberta até você fechar. Cada envio vira uma versão nova, e vale a mais recente.'),

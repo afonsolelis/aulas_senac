@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/png" href="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Área do grupo - TCC1 2027.1</title>
+  <meta name="description" content="Área do grupo do TCC1 2027.1: tema, resumo, orientador e membros do trabalho.">
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="../../css/painel-tccs.css">
+</head>
+
+<!-- Período novo = cópia desta página com outro data-periodo. O login do grupo vale só para o período da página. -->
+<body class="ptcc" data-periodo="2027-1">
+
+  <a href="#grupo" class="skip-to-content">Pular para o conteúdo</a>
+
+  <nav class="navbar navbar-expand-lg navbar-light bg-light sticky-top shadow-sm">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center" href="../../index.html">
+        <img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac Logo"
+          class="me-2">
+        <span class="fw-bold text-dark">Hub de Aulas</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+        aria-label="Abrir menu de navegação">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="../home_tcc1_2027_1.html">TCC1 2027.1</a></li>
+          <li class="nav-item"><a class="nav-link active" aria-current="page" href="grupo.html">Área do grupo</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero-section ptcc-hero">
+    <div class="container">
+      <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+          <nav class="ptcc-hero__trilha" aria-label="Você está em">
+            <a href="../home_tcc1_2027_1.html">TCC1 2027.1</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Área do grupo</span>
+          </nav>
+          <h1 class="ptcc-hero__titulo">Área do grupo <span class="ptcc-hero__selo" id="grupo-selo" hidden></span></h1>
+          <p class="ptcc-hero__sub mb-0">Tema, resumo, orientador e membros do TCC</p>
+        </div>
+        <button type="button" id="grupo-sair" class="btn btn-sm btn-outline-light rounded-pill" hidden>
+          <i class="fas fa-right-from-bracket me-1" aria-hidden="true"></i> Sair
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="grupo" class="py-4">
+    <div class="container ptcc-grupo">
+
+      <!-- Login do grupo, conferido no banco por paineltcc_grupo_entrar -->
+      <section id="grupo-login" class="card shadow-sm mx-auto border-0 rounded-4" style="max-width: 420px;" hidden>
+        <div class="card-body p-4">
+          <h2 class="h5 fw-bold mb-2"><i class="fas fa-users me-2" aria-hidden="true"></i>Acesso do grupo</h2>
+          <p class="ptcc-sub">Use o login e a senha que o professor da disciplina passou ao grupo.</p>
+          <form id="grupo-login-form" novalidate>
+            <div class="mb-3">
+              <label for="grupo-usuario" class="form-label">Grupo</label>
+              <input type="text" class="form-control" id="grupo-usuario" placeholder="grupo01" autocomplete="username"
+                autocapitalize="none" spellcheck="false" required>
+            </div>
+            <div class="mb-3">
+              <label for="grupo-senha" class="form-label">Senha</label>
+              <input type="password" class="form-control" id="grupo-senha" autocomplete="current-password" required>
+            </div>
+            <p id="grupo-login-erro" class="small text-danger" role="alert" hidden></p>
+            <button type="submit" class="btn btn-ptcc w-100">Entrar</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="grupo-conteudo" hidden>
+        <p id="grupo-carregando" class="text-muted small">Carregando…</p>
+
+        <form id="grupo-form" novalidate hidden>
+
+          <section class="ptcc-card ptcc-grupo__resumo">
+            <div class="ptcc-card__body">
+              <h2 class="ptcc-card__titulo mb-2">Cadastro do grupo</h2>
+              <p class="ptcc-sub mb-0">Preencha o que o grupo já definiu e salve. O cadastro pode ser alterado depois, e o
+                professor da disciplina vê cada gravação e pode ajustar os dados.</p>
+              <div class="ptcc-progresso">
+                <div class="ptcc-progresso__texto"><span>Itens preenchidos</span><span id="grupo-progresso-texto">0 de 4</span></div>
+                <div class="ptcc-progresso__trilho" id="grupo-progresso" role="progressbar" aria-label="Itens preenchidos"
+                  aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">
+                  <div class="ptcc-progresso__barra" id="grupo-progresso-barra" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="ptcc-card ptcc-passo" data-passo="tema">
+            <header class="ptcc-card__head">
+              <h2 class="ptcc-card__titulo ptcc-passo__titulo"><span class="ptcc-passo__n" aria-hidden="true">1</span><label for="grupo-tema">Tema do TCC</label></h2>
+              <span data-estado="tema"></span>
+            </header>
+            <div class="ptcc-card__body">
+              <input type="text" class="form-control" id="grupo-tema" maxlength="300" aria-describedby="grupo-tema-ajuda">
+              <div class="ptcc-passo__rodape">
+                <span id="grupo-tema-ajuda">Título provisório do trabalho. Ele pode mudar ao longo do semestre.</span>
+                <span id="grupo-tema-conta">0/300</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="ptcc-card ptcc-passo" data-passo="resumo">
+            <header class="ptcc-card__head">
+              <h2 class="ptcc-card__titulo ptcc-passo__titulo"><span class="ptcc-passo__n" aria-hidden="true">2</span><label for="grupo-resumo">Resumo</label></h2>
+              <span data-estado="resumo"></span>
+            </header>
+            <div class="ptcc-card__body">
+              <textarea class="form-control" id="grupo-resumo" rows="7" maxlength="3000" aria-describedby="grupo-resumo-ajuda"></textarea>
+              <div class="ptcc-passo__rodape">
+                <span id="grupo-resumo-ajuda">Descreva o problema, o que o grupo pretende construir e como o resultado será avaliado.</span>
+                <span id="grupo-resumo-conta">0/3000</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="ptcc-card ptcc-passo" data-passo="orientador">
+            <header class="ptcc-card__head">
+              <h2 class="ptcc-card__titulo ptcc-passo__titulo"><span class="ptcc-passo__n" aria-hidden="true">3</span><label for="grupo-orientador">Orientador</label></h2>
+              <span data-estado="orientador"></span>
+            </header>
+            <div class="ptcc-card__body">
+              <select class="form-select" id="grupo-orientador" aria-describedby="grupo-orientador-ajuda"></select>
+              <div class="ptcc-passo__rodape"><span id="grupo-orientador-ajuda"></span></div>
+            </div>
+          </section>
+
+          <section class="ptcc-card ptcc-passo" data-passo="membros">
+            <header class="ptcc-card__head">
+              <h2 class="ptcc-card__titulo ptcc-passo__titulo"><span class="ptcc-passo__n" aria-hidden="true">4</span><span id="grupo-membros-titulo">Membros</span></h2>
+              <span data-estado="membros"></span>
+            </header>
+            <div class="ptcc-card__body">
+              <div class="ptcc-membros" id="grupo-membros" role="group" aria-labelledby="grupo-membros-titulo"
+                aria-describedby="grupo-membros-ajuda"></div>
+              <div class="ptcc-passo__rodape"><span id="grupo-membros-ajuda"></span></div>
+            </div>
+          </section>
+
+          <div class="ptcc-salvar">
+            <button type="submit" class="btn btn-ptcc" id="grupo-salvar"><i class="fas fa-floppy-disk me-1" aria-hidden="true"></i> Salvar cadastro</button>
+            <span id="grupo-recado" class="small" role="status"></span>
+          </div>
+        </form>
+      </section>
+
+      <noscript>
+        <p class="text-center text-muted">Ative o JavaScript para acessar a área do grupo.</p>
+      </noscript>
+    </div>
+  </main>
+
+  <footer class="bg-light text-dark py-4 mt-5">
+    <div class="container text-center">
+      <img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac"
+        height="25" class="mb-2 opacity-75">
+      <p class="small text-muted mb-0">&copy; 2026 Senac, Hub de Aulas do Professor Afonso.</p>
+    </div>
+  </footer>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../js/api_aulas.js"></script>
+  <script src="../../js/painel-tccs-grupo.js"></script>
+<script src="../../js/avisos.js" defer></script>
+</body>
+
+</html>
