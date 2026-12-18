@@ -215,6 +215,7 @@ Painel administrativo do professor, em tema claro: `pages/painel_tccs.html` (um 
 | Horário | `td.ptcc-slot` | recebe os cartões; no arrasto vira `--livre`, `--sobre` ou `--conflito` (hachurado, com o motivo em `data-conflito`) |
 | Cartão de banca | `article.ptcc-bcard` | arrastável; título em até duas linhas, orientador, avaliadores e ações |
 | Login do grupo | `.ptcc-login` | na lista de projetos: login em fonte monoespaçada, com a senha em `.ptcc-sub` logo abaixo |
+| Banca no cronograma público | `li.ptcc-card.ptcc-crono__banca` | `pages/tcc1/bancas.html`: faixa `.ptcc-crono__hora` com o horário em destaque e a sala, e `.ptcc-crono__corpo` com tema, grupo e a lista `dl.ptcc-crono__dados`; um `section.ptcc-crono__dia` por dia, com selo "Hoje" ou "Já aconteceu" |
 | Item da área do grupo | `.ptcc-card.ptcc-passo` | `pages/tcc1/grupo.html`: número em `.ptcc-passo__n`, selo "Preenchido" ou "A preencher" e ajuda com contador em `.ptcc-passo__rodape`; `.ptcc-passo--ok` deixa o número verde |
 
 Regras: uma seção por vez (a seção fica no hash da URL), sem sanfona; tabela para cadastro, calendário de
@@ -247,6 +248,7 @@ js/
   quiz-csv.js              → exportação em CSV do painel e do relatório de quiz
   painel-tccs.js           → Painel de TCCs: login, cartões de período e painel do período
   painel-tccs-grupo.js     → área do grupo do TCC: login do grupo, tema, resumo, orientador e membros
+  painel-tccs-cronograma.js → cronograma público das bancas, consultado a cada minuto
 .claude/agents/
   slide-builder.md         → criação/edição de slides
   home-builder.md          → cards das homes de disciplina

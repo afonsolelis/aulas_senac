@@ -41,6 +41,8 @@ mesmo do `aulas_mackenzie`, em projeto separado.
   `pages/painel_tccs_<ano>_<sem>.html` (painel de cada período) usam as RPCs com token;
   `pages/tcc1/entrega/` usa `paineltcc_formulario`, `paineltcc_subir_parte` e `paineltcc_entregar` sem token.
   Os PDFs ficam em `paineltcc_arquivos` e saem por `GET /rpc/paineltcc_pdf?p_caminho=<periodo>/<uuid>.pdf`.
+  As salas do período ficam em `paineltcc_salas`; a banca aponta para a sala e uma sala recebe uma banca por
+  horário. `pages/tcc1/bancas.html` é o cronograma público, que lê `paineltcc_cronograma` sem token.
   Cada projeto é um grupo com login próprio (`grupo01`, senha `g01` + ano): `pages/tcc1/grupo.html` usa
   `paineltcc_grupo_entrar`, `paineltcc_grupo_dados` e `paineltcc_grupo_salvar`, com um token que só alcança o
   projeto do grupo, para informar tema, resumo, orientador e membros.

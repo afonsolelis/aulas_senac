@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/png" href="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Cronograma das bancas - TCC1 2027.1</title>
+  <meta name="description" content="Cronograma das bancas do TCC1 2027.1: dia, horário, sala, trabalho, orientador e avaliadores.">
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="../../css/painel-tccs.css">
+</head>
+
+<!-- Período novo = cópia desta página com outro data-periodo. Não há login: a página só lê paineltcc_cronograma. -->
+<body class="ptcc" data-periodo="2027-1">
+
+  <a href="#cronograma" class="skip-to-content">Pular para o conteúdo</a>
+
+  <nav class="navbar navbar-expand-lg navbar-light bg-light sticky-top shadow-sm">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center" href="../../index.html">
+        <img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac Logo"
+          class="me-2">
+        <span class="fw-bold text-dark">Hub de Aulas</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
+        aria-label="Abrir menu de navegação">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav ms-auto">
+          <li class="nav-item"><a class="nav-link" href="../home_tcc1_2027_1.html">TCC1 2027.1</a></li>
+          <li class="nav-item"><a class="nav-link" href="grupo.html">Área do grupo</a></li>
+          <li class="nav-item"><a class="nav-link active" aria-current="page" href="bancas.html">Bancas</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero-section ptcc-hero">
+    <div class="container">
+      <nav class="ptcc-hero__trilha" aria-label="Você está em">
+        <a href="../home_tcc1_2027_1.html">TCC1 2027.1</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Cronograma das bancas</span>
+      </nav>
+      <h1 class="ptcc-hero__titulo">Cronograma das bancas <span class="ptcc-hero__selo">TCC1 2027.1</span></h1>
+      <p class="ptcc-hero__sub mb-0" id="crono-periodo">Dia, horário e sala de cada banca</p>
+    </div>
+  </header>
+
+  <main id="cronograma" class="py-4">
+    <div class="container ptcc-crono">
+
+      <div class="ptcc-crono__barra">
+        <div class="ptcc-busca">
+          <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+          <input type="search" class="form-control" id="crono-busca" placeholder="Buscar por aluno, professor, tema ou sala"
+            aria-label="Buscar no cronograma por aluno, professor, tema ou sala">
+        </div>
+        <span class="ptcc-sub" id="crono-estado" role="status">Carregando…</span>
+      </div>
+
+      <!-- Os dias e as bancas são montados por js/painel-tccs-cronograma.js, que consulta o banco a cada minuto. -->
+      <div id="crono-lista"></div>
+
+      <noscript>
+        <p class="text-center text-muted">Ative o JavaScript para ver o cronograma das bancas.</p>
+      </noscript>
+    </div>
+  </main>
+
+  <footer class="bg-light text-dark py-4 mt-5">
+    <div class="container text-center">
+      <img src="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png" alt="Senac"
+        height="25" class="mb-2 opacity-75">
+      <p class="small text-muted mb-0">&copy; 2026 Senac, Hub de Aulas do Professor Afonso.</p>
+    </div>
+  </footer>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../../js/api_aulas.js"></script>
+  <script src="../../js/painel-tccs-cronograma.js"></script>
+<script src="../../js/avisos.js" defer></script>
+</body>
+
+</html>

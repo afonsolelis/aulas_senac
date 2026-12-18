@@ -3,7 +3,7 @@
  * Duas páginas usam este arquivo, com o mesmo formulário de login:
  *   pages/painel_tccs.html             um cartão a.ptcc-periodo[data-periodo] por período, com o resumo dele;
  *   pages/painel_tccs_<ano>_<sem>.html  um .painel-periodo[data-periodo], que vira o painel completo:
- *                                       visão geral, alunos, projetos, professores, orientação, bancas e entregas.
+ *                                       visão geral, alunos, projetos, professores, salas, orientação, bancas e entregas.
  * As bancas são organizadas num calendário de horários, por arrastar e soltar, e cada movimento é gravado na hora.
  * Cada projeto é um grupo, com login próprio: o que o grupo grava em pages/tcc1/grupo.html (tema, resumo,
  * orientador e membros) aparece aqui, e o painel continua podendo editar tudo.
@@ -24,7 +24,9 @@
       vazio: 'Nenhum grupo criado.',
       descricao: 'Cada projeto é um grupo com login próprio. O grupo informa tema, resumo, orientador e membros na página dele, e você ajusta aqui.' },
     professores: { rotulo: 'Professores orientadores', um: 'professor orientador', api: 'professor', botao: 'Cadastrar professor',
-      icone: 'fa-chalkboard-user', vazio: 'Nenhum professor orientador cadastrado.', descricao: 'Quem orienta projetos e compõe as bancas do período.' }
+      icone: 'fa-chalkboard-user', vazio: 'Nenhum professor orientador cadastrado.', descricao: 'Quem orienta projetos e compõe as bancas do período.' },
+    salas: { rotulo: 'Salas', um: 'sala', api: 'sala', botao: 'Cadastrar sala', icone: 'fa-door-open',
+      vazio: 'Nenhuma sala cadastrada.', descricao: 'Onde as bancas acontecem. Uma sala recebe uma banca por horário.' }
   };
   var ENTREGAS = [{ tipo: 'parcial', rotulo: 'Entrega parcial', curto: 'Parcial' }, { tipo: 'final', rotulo: 'Entrega final', curto: 'Final' }];
 
@@ -35,6 +37,7 @@
     { id: 'alunos', rotulo: 'Alunos', icone: 'fa-user-graduate' },
     { id: 'projetos', rotulo: 'Projetos', icone: 'fa-diagram-project' },
     { id: 'professores', rotulo: 'Professores', icone: 'fa-chalkboard-user' },
+    { id: 'salas', rotulo: 'Salas', icone: 'fa-door-open' },
     { grupo: 'Acompanhamento' },
     { id: 'orientacao', rotulo: 'Orientação', icone: 'fa-people-arrows' },
     { id: 'bancas', rotulo: 'Bancas', icone: 'fa-calendar-days' },
@@ -203,7 +206,7 @@
     var per = null;
     var maxAlunos = 3;
     var secao = secaoValida(location.hash.slice(1)) ? location.hash.slice(1) : 'visao';
-    var filtro = { alunos: '', projetos: '', professores: '' };
+    var filtro = { alunos: '', projetos: '', professores: '', salas: '' };
     var editandoPeriodoBancas = false;
     var arrastando = null;       // id do projeto cujo cartão está sendo arrastado
     var salvandoBanca = false;   // uma gravação de banca por vez
@@ -211,7 +214,7 @@
     var recadoBancas = null;     // { erro, texto } mostrado no quadro de bancas
     var avisoEntregas = '';
     var formularios = { parcial: raiz.getAttribute('data-form-parcial'), final: raiz.getAttribute('data-form-final'),
-      grupo: raiz.getAttribute('data-form-grupo') };
+      grupo: raiz.getAttribute('data-form-grupo'), bancas: raiz.getAttribute('data-form-bancas') };
 
     async function carregar() {
       if (!dados) raiz.replaceChildren(el('p', { class: 'text-muted small mb-0', text: 'Carregando…' }));
@@ -223,7 +226,7 @@
           el('button', { type: 'button', class: 'btn btn-sm btn-outline-secondary rounded-pill', text: 'Tentar de novo', onclick: carregar }));
         return;
       }
-      dados = { alunos: r.alunos, projetos: r.projetos, professores: r.professores, bancas: r.bancas };
+      dados = { alunos: r.alunos, projetos: r.projetos, professores: r.professores, salas: r.salas || [], bancas: r.bancas };
       per = r.periodo;
       maxAlunos = per.max_alunos;
       desenhar();
@@ -275,6 +278,11 @@
     }
     function projetoPorId(id) { return dados.projetos.filter(function (p) { return p.id === id; })[0]; }
     function bancaDoProjeto(id) { return dados.bancas.filter(function (b) { return b.projeto === id; })[0]; }
+    // "seg 14/06, noite, 1º horário, Sala 204": onde e quando a banca acontece, em uma linha.
+    function lugarDaBanca(b, dataPorExtenso) {
+      var sala = nomeDe(dados.salas, b.sala);
+      return (dataPorExtenso ? dataLonga(b.data) : dataCurta(b.data)) + ', ' + rotuloSlot(slotDaBanca(b)).toLowerCase() + (sala ? ', ' + sala : '');
+    }
     function projetosSemBanca() { return dados.projetos.filter(function (p) { return !bancaDoProjeto(p.id); }); }
     function entregaram(tipo) {
       return dados.projetos.filter(function (p) { return p.entregas.some(function (x) { return x.tipo === tipo; }); }).length;
@@ -300,6 +308,8 @@
       if (dados.projetos.length && !per.bancas_inicio) lista.push({ texto: 'Definir o período das bancas', secao: 'bancas' });
       else mais(projetosSemBanca().length, 'projeto sem banca marcada', 'projetos sem banca marcada', 'bancas');
       mais(dados.bancas.filter(function (b) { return !b.professores.length; }).length, 'banca sem avaliador', 'bancas sem avaliador', 'bancas');
+      if (dados.bancas.length && !dados.salas.length) lista.push({ texto: 'Cadastrar as salas das bancas', secao: 'salas' });
+      else mais(dados.bancas.filter(function (b) { return !b.sala; }).length, 'banca sem sala', 'bancas sem sala', 'bancas');
       ENTREGAS.forEach(function (e) {
         if (!per[e.tipo + '_aberta']) return;
         mais(dados.projetos.length - entregaram(e.tipo), 'projeto ainda não enviou a entrega ' + e.tipo,
@@ -363,6 +373,16 @@
       var m = garantirModal();
       m.titulo.textContent = (item ? 'Editar ' : 'Cadastrar ') + TIPOS[tipo].um;
       m.erro.hidden = true;
+      if (tipo === 'salas') {
+        m.corpo.replaceChildren(campoTexto('ptcc-nome', 'Nome da sala', item && item.nome, 'text', true, 100));
+        m.aoSalvar = function () {
+          var sala = m.corpo.querySelector('#ptcc-nome').value.trim();
+          if (!sala) return 'Informe o nome da sala.';
+          return gravar('paineltcc_sala_salvar', { p_periodo: periodo, p_id: item ? item.id : null, p_nome: sala });
+        };
+        m.bs.show();
+        return;
+      }
       m.corpo.replaceChildren(
         campoTexto('ptcc-nome', 'Nome completo', item && item.nome, 'text', true),
         campoTexto('ptcc-email', 'E-mail', item && item.email, 'email', false)
@@ -437,6 +457,8 @@
       var ligados = tipo === 'alunos' ? dados.projetos.filter(function (p) { return p.alunos.indexOf(item.id) >= 0; })
         : tipo === 'professores' ? dados.projetos.filter(function (p) { return p.orientador === item.id; }) : [];
       if (ligados.length) pergunta += '\n\nEle também sai de ' + ligados.length + (ligados.length === 1 ? ' projeto.' : ' projetos.');
+      var naSala = tipo === 'salas' ? dados.bancas.filter(function (b) { return b.sala === item.id; }).length : 0;
+      if (naSala) pergunta += '\n\n' + plural(naSala, 'banca fica', 'bancas ficam') + ' sem sala.';
       if (tipo === 'projetos') {
         pergunta += '\n\nO login ' + item.login + ' deixa de funcionar.';
         if (item.entregas.length || bancaDoProjeto(item.id)) pergunta += ' A banca e as entregas deste projeto também são apagadas.';
@@ -461,7 +483,7 @@
       return el('li', { class: 'ptcc-linha' }, [
         el('div', {}, [
           el('div', { class: 'ptcc-linha__titulo', text: proj.titulo }),
-          el('div', { class: 'ptcc-sub', text: dataLonga(b.data) + ', ' + rotuloSlot(slotDaBanca(b)).toLowerCase() })])
+          el('div', { class: 'ptcc-sub', text: lugarDaBanca(b, true) })])
       ]);
     }
 
@@ -522,6 +544,7 @@
     function colunas(tipo) {
       if (tipo === 'alunos') return ['Nome', 'E-mail', 'Projeto'];
       if (tipo === 'projetos') return ['Grupo', 'Tema', 'Alunos', 'Orientador', 'Banca', 'Entregas'];
+      if (tipo === 'salas') return ['Sala', 'Bancas'];
       return ['Nome', 'E-mail', 'Orienta', 'Avalia'];
     }
     function celulas(tipo, item) {
@@ -539,8 +562,11 @@
             item.grupo_em ? el('span', { class: 'ptcc-sub', text: 'Gravado pelo grupo em ' + diaHora(item.grupo_em) }) : null]),
           nomesDosAlunos(item) || chip('warn', 'Sem alunos'),
           nomeDe(dados.professores, item.orientador) || chip('warn', 'Sem orientador'),
-          banca ? dataCurta(banca.data) + ', ' + rotuloSlot(slotDaBanca(banca)).toLowerCase() : chip('off', 'Sem banca'),
+          banca ? lugarDaBanca(banca) : chip('off', 'Sem banca'),
           entregasDoProjeto(item)];
+      }
+      if (tipo === 'salas') {
+        return [item.nome, plural(dados.bancas.filter(function (b) { return b.sala === item.id; }).length, 'banca', 'bancas')];
       }
       var orienta = dados.projetos.filter(function (x) { return x.orientador === item.id; }).length;
       var avalia = dados.bancas.filter(function (b) { return b.professores.indexOf(item.id) >= 0; }).length;
@@ -647,16 +673,25 @@
         return b.projeto !== projId && b.data === data && slotDaBanca(b) === slot && pessoasDe(b.projeto).indexOf(profId) >= 0;
       });
     }
+    // A sala já recebe outra banca (que não a do projeto) naquele dia e horário?
+    function salaOcupada(salaId, projId, data, slot) {
+      return !!salaId && dados.bancas.some(function (b) {
+        return b.projeto !== projId && b.sala === salaId && b.data === data && slotDaBanca(b) === slot;
+      });
+    }
     // Mensagem de conflito se o projeto fosse para aquele dia e horário, ou null. É a mesma regra
-    // de paineltcc_banca_conflito, antecipada na tela; quem decide é o banco.
+    // de paineltcc_banca_salvar, antecipada na tela; quem decide é o banco. Sem `pessoas`, vale a
+    // banca inteira do projeto: orientador, avaliadores e a sala em que ela está.
     function conflitoNoSlot(projId, data, slot, pessoas) {
       var nomes = (pessoas || pessoasDe(projId)).filter(function (id) { return professorOcupado(id, projId, data, slot); })
         .map(function (id) { return nomeDe(dados.professores, id); }).filter(Boolean);
-      if (!nomes.length) return null;
-      return nomes.join(' e ') + (nomes.length > 1 ? ' já estão' : ' já está') + ' em outra banca neste horário';
+      if (nomes.length) return nomes.join(' e ') + (nomes.length > 1 ? ' já estão' : ' já está') + ' em outra banca neste horário';
+      var banca = pessoas ? null : bancaDoProjeto(projId);
+      if (banca && salaOcupada(banca.sala, projId, data, slot)) return nomeDe(dados.salas, banca.sala) + ' já recebe outra banca neste horário';
+      return null;
     }
 
-    // Formulário da banca: o caminho sem arrastar (teclado e celular) e onde se escolhem os avaliadores.
+    // Formulário da banca: o caminho sem arrastar (teclado e celular) e onde se escolhem a sala e os avaliadores.
     function abrirBanca(item, projetoInicial) {
       var m = garantirModal();
       m.titulo.textContent = item ? 'Editar banca' : 'Marcar banca';
@@ -680,12 +715,21 @@
 
       var aviso = el('p', { class: 'small text-danger', role: 'alert', hidden: true });
       var avaliadores = el('div', {});
+      var selSala = el('select', { class: 'form-select', id: 'ptcc-banca-sala', disabled: !dados.salas.length });
       var primeiraVez = true;
       function desenharAvaliadores() {
         var proj = projetoPorId(selProjeto.value);
         var slot = Number(selSlot.value);
         var marcados = Array.prototype.map.call(avaliadores.querySelectorAll('input:checked'), function (c) { return c.value; });
         if (primeiraVez && item) marcados = item.professores;
+        // A sala ocupada no dia e horário escolhidos fica indisponível; a que estava escolhida e ficou ocupada sai.
+        var salaAtual = primeiraVez ? (item ? item.sala : null) : selSala.value;
+        selSala.replaceChildren.apply(selSala, [el('option', { value: '', text: dados.salas.length ? 'Sem sala definida' : 'Nenhuma sala cadastrada' })]
+          .concat(dados.salas.map(function (sl) {
+            var ocupada = salaOcupada(sl.id, proj ? proj.id : null, selData.value, slot);
+            return el('option', { value: sl.id, text: sl.nome + (ocupada ? ' (ocupada neste horário)' : ''), disabled: ocupada,
+              selected: !ocupada && salaAtual === sl.id });
+          })));
         primeiraVez = false;
         var conflito = proj && proj.orientador ? conflitoNoSlot(proj.id, selData.value, slot, [proj.orientador]) : null;
         aviso.textContent = conflito ? 'O orientador não pode: ' + conflito + '.' : '';
@@ -711,6 +755,9 @@
           el('div', { class: 'col-sm-5' }, [el('label', { class: 'form-label', for: 'ptcc-banca-data', text: 'Dia' }), selData]),
           el('div', { class: 'col-sm-7' }, [el('label', { class: 'form-label', for: 'ptcc-banca-slot', text: 'Horário' }), selSlot])
         ]),
+        el('div', { class: 'mb-3' }, [
+          el('label', { class: 'form-label', for: 'ptcc-banca-sala', text: 'Sala (opcional)' }), selSala,
+          dados.salas.length ? null : el('p', { class: 'small text-muted mt-1 mb-0', text: 'Cadastre as salas na seção Salas para escolher onde a banca acontece.' })]),
         aviso,
         el('fieldset', { class: 'mb-1' }, [el('legend', { class: 'form-label fs-6', text: 'Professores avaliadores' }), avaliadores])
       );
@@ -721,7 +768,8 @@
         var msg = await gravar('paineltcc_banca_salvar', {
           p_periodo: periodo, p_id: item ? item.id : null, p_projeto: selProjeto.value, p_data: selData.value,
           p_inicio: SLOTS[slot].inicio, p_fim: SLOTS[slot].fim,
-          p_professores: Array.prototype.map.call(avaliadores.querySelectorAll('input:checked'), function (c) { return c.value; })
+          p_professores: Array.prototype.map.call(avaliadores.querySelectorAll('input:checked'), function (c) { return c.value; }),
+          p_sala: selSala.value || null
         });
         if (!msg) { ultimoLugar = { data: selData.value, slot: slot }; recadoBancas = { texto: 'Banca salva.' }; desenhar(); }
         return msg;
@@ -735,9 +783,9 @@
       var banca = bancaDoProjeto(projId);
       if (salvandoBanca || (banca && banca.data === data && slotDaBanca(banca) === slot)) return;
       var args = { p_periodo: periodo, p_id: banca ? banca.id : null, p_projeto: projId, p_data: data,
-        p_inicio: SLOTS[slot].inicio, p_fim: SLOTS[slot].fim, p_professores: banca ? banca.professores : [] };
+        p_inicio: SLOTS[slot].inicio, p_fim: SLOTS[slot].fim, p_professores: banca ? banca.professores : [], p_sala: banca ? banca.sala : null };
       if (banca) { banca.data = data; banca.inicio = SLOTS[slot].inicio; banca.fim = SLOTS[slot].fim; }
-      else dados.bancas.push({ id: null, projeto: projId, data: data, inicio: SLOTS[slot].inicio, fim: SLOTS[slot].fim, professores: [] });
+      else dados.bancas.push({ id: null, projeto: projId, data: data, inicio: SLOTS[slot].inicio, fim: SLOTS[slot].fim, professores: [], sala: null });
       salvandoBanca = true;
       recadoBancas = { texto: 'Salvando…' };
       desenhar();
@@ -751,7 +799,8 @@
     }
 
     async function excluirBanca(banca, titulo) {
-      if (salvandoBanca || !window.confirm('Desmarcar a banca de "' + titulo + '"?' + (banca.professores.length ? '\n\nOs avaliadores escolhidos também saem.' : ''))) return;
+      if (salvandoBanca || !window.confirm('Desmarcar a banca de "' + titulo + '"?' +
+        (banca.professores.length || banca.sala ? '\n\nA sala e os avaliadores escolhidos também saem.' : ''))) return;
       var msg = await gravar('paineltcc_remover', { p_tipo: 'banca', p_id: banca.id });
       recadoBancas = msg ? { erro: true, texto: msg } : { texto: 'Banca desmarcada.' };
       desenhar();
@@ -828,8 +877,11 @@
           el('span', { text: nomeDe(dados.professores, proj.orientador) || 'Sem orientador' })]));
         corpo.push(el('div', { class: 'ptcc-bcard__linha' + (avaliadores ? '' : ' ptcc-bcard__linha--falta') }, [soIcone('fa-users'),
           el('span', { class: 'visually-hidden', text: 'Avaliadores: ' }), el('span', { text: avaliadores || 'Sem avaliadores' })]));
+        var sala = nomeDe(dados.salas, banca.sala);
+        corpo.push(el('div', { class: 'ptcc-bcard__linha' + (sala ? '' : ' ptcc-bcard__linha--falta') }, [soIcone('fa-door-open'),
+          el('span', { class: 'visually-hidden', text: 'Sala: ' }), el('span', { text: sala || 'Sem sala' })]));
         if (!pendente) corpo.push(el('div', { class: 'ptcc-bcard__acoes' }, [
-          acao('fa-user-pen', 'Avaliadores e horário da banca de ' + proj.titulo, function () { abrirBanca(banca); }),
+          acao('fa-user-pen', 'Sala, avaliadores e horário da banca de ' + proj.titulo, function () { abrirBanca(banca); }),
           acao('fa-trash', 'Desmarcar banca de ' + proj.titulo, function () { excluirBanca(banca, proj.titulo); }, true)]));
       } else {
         corpo.push(el('div', { class: 'ptcc-bcard__linha' }, [soIcone('fa-user-graduate'), el('span', { text: nomesDosAlunos(proj) || 'Sem alunos vinculados' })]));
@@ -959,7 +1011,7 @@
 
     function secaoBancas() {
       var descricao = 'Cada dia tem manhã, tarde e noite, com dois horários por turno. Bancas no mesmo horário acontecem em paralelo, ' +
-        'e um professor não entra em duas delas: o orientador conta como presente na banca do próprio projeto.';
+        'cada uma em sua sala, e um professor não entra em duas delas: o orientador conta como presente na banca do próprio projeto.';
       if (!per.bancas_inicio || editandoPeriodoBancas) return [topo('Bancas', descricao), formPeriodoBancas()];
 
       var nomesDias = SEMANA.filter(function (d) { return per.bancas_dias.indexOf(d.n) >= 0; }).map(function (d) { return d.longo; });
@@ -974,8 +1026,13 @@
       var marcar = el('button', { type: 'button', class: 'btn btn-ptcc', 'data-banca-nova': true, onclick: function () { abrirBanca(null); } },
         [icone('fa-calendar-plus'), 'Marcar banca']);
 
+      var cronograma = formularios.bancas
+        ? el('a', { class: 'btn btn-outline-secondary rounded-pill', href: formularios.bancas, target: '_blank', rel: 'noopener', 'data-pagina-bancas': true },
+          [icone('fa-arrow-up-right-from-square'), 'Cronograma público'])
+        : null;
+
       return [
-        topo('Bancas', descricao, [marcar]),
+        topo('Bancas', descricao, [cronograma, marcar]),
         cartao('Período das bancas', null, [resumo, progresso(dados.bancas.length, dados.projetos.length, 'Projetos com banca marcada')]),
         el('div', { class: 'ptcc-quadro' }, [bandejaDeProjetos()].concat(semanasDeBanca().map(calendarioDaSemana)))
       ];
@@ -1052,6 +1109,7 @@
         alunos: { texto: String(dados.alunos.length) },
         projetos: { texto: String(dados.projetos.length) },
         professores: { texto: String(dados.professores.length) },
+        salas: { texto: String(dados.salas.length) },
         orientacao: semOrientador ? { texto: String(semOrientador), alerta: true, titulo: plural(semOrientador, 'projeto', 'projetos') + ' sem orientador' } : null,
         bancas: { texto: dados.bancas.length + '/' + dados.projetos.length, titulo: 'Bancas marcadas de ' + plural(dados.projetos.length, 'projeto', 'projetos') }
       };
@@ -1072,6 +1130,7 @@
         alunos: function () { return secaoLista('alunos'); },
         projetos: function () { return secaoLista('projetos'); },
         professores: function () { return secaoLista('professores'); },
+        salas: function () { return secaoLista('salas'); },
         orientacao: secaoOrientacao,
         bancas: secaoBancas,
         entregas: secaoEntregas

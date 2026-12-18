@@ -205,8 +205,8 @@ decisão → síntese. Portado de `~/repos/aulas` com prefixo **`hubtbl_`** — 
 ## TCC1 2027.1: entregas na disciplina, gestão no Painel de TCCs (`paineltcc_*`)
 
 A partir de 2027.1 a gestão do TCC sai da disciplina e fica no **Painel de TCCs**. A home da disciplina
-(`pages/home_tcc1_2027_1.html`) leva à área do grupo e aos dois formulários de entrega; quem cria grupo,
-cadastra aluno e professor, monta banca e abre entrega é o painel. Tudo no mesmo banco,
+(`pages/home_tcc1_2027_1.html`) leva à área do grupo, ao cronograma das bancas e aos dois formulários de
+entrega; quem cria grupo, cadastra aluno, professor e sala, monta banca e abre entrega é o painel. Tudo no mesmo banco,
 `postgrest/paineltcc.sql` (idempotente, sem `drop` de tabela ou de dado).
 
 ### Área do grupo (`pages/tcc1/grupo.html`)
@@ -223,6 +223,16 @@ cadastra aluno e professor, monta banca e abre entrega é o painel. Tudo no mesm
   fechada para a API: `paineltcc_projeto_salvar` (token do painel) e `paineltcc_grupo_salvar` (token do
   grupo, que só alcança o próprio projeto).
 - Projeto sem tema aparece como "Grupo NN" no painel, nas mensagens de conflito e no formulário de entrega.
+
+### Cronograma público das bancas (`pages/tcc1/bancas.html`)
+
+- Página sem login, com `<body data-periodo="2027-1">` e `js/painel-tccs-cronograma.js`. Lê
+  `paineltcc_cronograma` e mostra, por dia, cada banca com horário de relógio (19:00 às 20:30), sala,
+  tema, grupo, alunos, orientador e avaliadores. Só nomes saem do banco; e-mail fica no painel.
+- **Atualiza sozinha:** consulta ao abrir, a cada minuto e quando a aba volta a ficar visível, e só
+  redesenha quando a resposta muda. O que o painel marca, move ou desmarca aparece sem recarregar.
+  Não há botão de publicar: a página mostra o estado atual das bancas.
+- Tem busca por aluno, professor, tema ou sala. O que falta aparece como "A definir" ou "Sala a definir".
 
 ### Formulários de entrega (`pages/tcc1/entrega/parcial.html` e `final.html`)
 
@@ -248,11 +258,14 @@ São duas páginas, com o mesmo login, o mesmo `js/painel-tccs.js` e o mesmo `cs
 Seções do painel do período:
 
 - **Visão geral:** quatro indicadores, a lista de pendências (aluno sem projeto, grupo sem tema, projeto sem orientador,
-  projeto sem banca, banca sem avaliador, entrega aberta sem envio), as próximas bancas e o estado das entregas.
+  projeto sem banca, banca sem avaliador, banca sem sala, entrega aberta sem envio), as próximas bancas e o estado das entregas.
 - **Alunos, Projetos e Professores:** lista com busca, cadastrar, editar e excluir. Um aluno entra em no
   máximo um projeto; um projeto tem até `max_alunos` (3). Em Projetos, o botão **Criar grupo** cria o
   projeto com tudo opcional, e a lista mostra o login e a senha do grupo, o tema e o resumo, a banca e o
   link do PDF mais recente de cada entrega.
+- **Salas:** cadastro só com o nome (`paineltcc_salas`, por `paineltcc_sala_salvar`), que não se repete no
+  período. A sala é atrelada à banca no formulário da banca e é opcional. Excluir a sala deixa as bancas
+  dela sem sala.
 - **Orientação:** liga professor e projeto num seletor por linha.
 - **Bancas:** pede primeiro o período das bancas (primeiro dia, último dia e dias da semana, gravados em
   `paineltcc_periodos` por `paineltcc_bancas_config`) e então mostra o **organizador**: uma bandeja com os
@@ -260,7 +273,8 @@ Seções do painel do período:
   (manhã, tarde e noite, dois por turno). Cada banca ocupa um horário, e várias podem ficar no mesmo
   horário, em paralelo. Marca-se **arrastando** o cartão do projeto; cada movimento chama
   `paineltcc_banca_salvar` na hora, e soltar uma banca na bandeja a desmarca. O botão do cartão abre o
-  formulário (dia, horário e avaliadores), que é o caminho sem arrastar, usado no celular e no teclado.
+  formulário (dia, horário, sala e avaliadores), que é o caminho sem arrastar, usado no celular e no teclado.
+  Arrastar mantém a sala e os avaliadores da banca.
   - **Horário é uma janela fixa de 1h30**, definida em `SLOTS` no `js/painel-tccs.js` (08:00, 09:30, 14:00,
     15:30, 19:00 e 20:30). O banco continua guardando `data`, `inicio` e `fim`; o painel grava a janela e
     nunca mostra o relógio. Mudar as janelas exige migrar as bancas já gravadas.
@@ -269,6 +283,9 @@ Seções do painel do período:
     mesma regra: durante o arrasto, o horário em que um professor do projeto já está ocupado fica marcado
     com o nome dele e não aceita o cartão; no formulário, o avaliador ocupado fica desabilitado. Trocar o
     orientador de um projeto com banca marcada passa pela mesma checagem.
+  - **Sala:** uma sala recebe uma banca por horário. `paineltcc_banca_salvar` recusa a segunda, e o painel
+    antecipa: no formulário, a sala ocupada naquele dia e horário fica desabilitada; no arrasto, o horário
+    em que a sala da banca já está ocupada não aceita o cartão e mostra o motivo.
 - **Entregas:** abre e fecha a parcial e a final, define o prazo de cada uma e lista o que chegou por projeto.
 
 Regras do banco e do acesso:
@@ -276,10 +293,12 @@ Regras do banco e do acesso:
 - **Login no servidor:** `paineltcc_login` confere usuário e senha (hash salgado, 5 erros bloqueiam por
   15 min) e devolve um token de 12 h, guardado em `sessionStorage`; o banco guarda só o hash do token.
   A senha não fica no JS nem em arquivo: a conta nasce de `postgrest/paineltcc-admin.sql`, com
-  `-v senha=...` no `psql`. Nenhuma tabela é legível pela API; só os formulários de entrega usam RPC sem token.
+  `-v senha=...` no `psql`. Nenhuma tabela é legível pela API; só os formulários de entrega e o cronograma das
+  bancas usam RPC sem token.
 - **Período novo:** `insert` em `paineltcc_periodos`, uma cópia de `pages/painel_tccs_2027_1.html` com o
   `data-periodo` do slug e os formulários do semestre, mais um cartão `a.ptcc-periodo` na entrada apontando
-  para ela, as duas páginas de entrega e a página do grupo do semestre (`data-form-grupo` no painel).
+  para ela, as duas páginas de entrega, a página do grupo e o cronograma das bancas do semestre
+  (`data-form-grupo` e `data-form-bancas` no painel).
 - **`hubtcc_*` é legado.** As páginas `pages/tcc1/acompanhamento/` e `js/hubtcc.js` foram removidas; as
   tabelas e funções de `postgrest/hubtcc.sql` continuam no banco, sem uso e sem dado. Não escreva mais nelas.
   O TCC2 2026.2 (`hubdeposito_*`, `hubbanca_*`) não mudou.
