@@ -1,5 +1,5 @@
 {
-  "atual": "2026.2",
+  "atual": "2027.1",
   "index": "index.html",
   "descricao": "Registro dos semestres do hub. O index.html é o seletor de semestre; cada semestre tem uma home (pages/home_<ano>_<sem>.html) que lista suas disciplinas. Tokens de cor por disciplina vivem em config/disciplina-<slug>.json.",
   "semestres": [
@@ -36,7 +36,7 @@
           "home": "pages/home_qualidade_2026_2.html",
           "slides_dir": "pages/qualidade2",
           "material_dir": "pages/qualidade2/material",
-          "status": "completo",
+          "status": "encerrado",
           "obs": "Conteúdo próprio de 2026.2 em pages/qualidade2/, com 17 aulas completas e o Foot Fanatics como fio condutor. Não reaproveita slides de 2026.1. Paleta de qualidade (data_disciplina=qualidade).",
           "case": {
             "nome": "Foot Fanatics",
@@ -113,7 +113,7 @@
           "home": "pages/home_tcc2.html",
           "slides_dir": "pages/tcc2",
           "material_dir": "pages/tcc2/material",
-          "status": "em-construcao",
+          "status": "encerrado",
           "turmas": [
             {
               "sigla": "BCCCAS8NA",
@@ -159,6 +159,34 @@
           "slides_dir": "pages/qualidade3",
           "material_dir": "pages/qualidade3/material",
           "status": "ativo",
+          "turmas": [
+            {
+              "sigla": "STADSCAS4NA",
+              "numero_aula": 6171,
+              "pagina": "pages/turmas/turma_stadscas4na_2027_1.html",
+              "curso": "Análise e Desenvolvimento de Sistemas",
+              "campus": "CAS",
+              "modalidade": "Presencial",
+              "dia_semana": null,
+              "horarios": [
+                { "inicio": "19h10", "fim": "20h50", "sala": null },
+                { "inicio": "21h05", "fim": "22h45", "sala": null }
+              ]
+            },
+            {
+              "sigla": "STADSCAS4NB",
+              "numero_aula": 6177,
+              "pagina": "pages/turmas/turma_stadscas4nb_2027_1.html",
+              "curso": "Análise e Desenvolvimento de Sistemas",
+              "campus": "CAS",
+              "modalidade": "Presencial",
+              "dia_semana": null,
+              "horarios": [
+                { "inicio": "19h10", "fim": "20h50", "sala": null },
+                { "inicio": "21h05", "fim": "22h45", "sala": null }
+              ]
+            }
+          ],
           "obs": "Calendário provisório. Tudo individual, sem grupos; entregas, correção e feedback no GitHub (issues no repositório do aluno). Demonstrações em VS Code simulado (js/labs.js), com código gerado pelo agente (GitHub Copilot por padrão, opencode como opção).",
           "stack": "JavaScript puro (Node 22, ES modules), node:test, cobertura nativa do Node, ESLint 9, quality gate sem SonarCloud (eslint-plugin-sonarjs, eslint-plugin-security, jscpd, secretlint, knip, npm audit), GitHub Actions, Express 5 + supertest, PostgreSQL 16 + pg + Testcontainers, @cucumber/cucumber, k6. Ambiente: GitHub Codespaces padrão (sem devcontainer) + GitHub Copilot no modo Agent; opção: opencode via npm install -g opencode-ai, com OpenRouter ou OpenLLM local.",
           "git": "trunk-based: branches curtas, Conventional Commits em português, merge local --ff-only, sem pull request; tags trabalho-1 e trabalho-2 marcam as entregas",
@@ -273,6 +301,21 @@
           "slug": "tcc1",
           "home": "pages/home_tcc1_2027_1.html",
           "status": "ativo",
+          "turmas": [
+            {
+              "sigla": "BCCCAS7NA",
+              "numero_aula": 7812,
+              "pagina": "pages/turmas/turma_bcccas7na_2027_1.html",
+              "curso": "Ciência da Computação",
+              "campus": "CAS",
+              "modalidade": "Presencial",
+              "dia_semana": null,
+              "horarios": [
+                { "inicio": "19h10", "fim": "20h50", "sala": null },
+                { "inicio": "21h05", "fim": "22h45", "sala": null }
+              ]
+            }
+          ],
           "obs": "O TCC1 de 2026.1 usa o slug tcc; este usa tcc1 para não misturar os semestres. Paleta: data_disciplina=tcc. A disciplina tem a área do grupo (pages/tcc1/grupo.html, login grupoNN, para tema, resumo e os depósitos intermediário, na Semana 8, e final, na Semana 26, em PDF de até 150 MB; orientador e membros são definidos no painel) e o cronograma público das bancas (pages/tcc1/bancas.html). Criação dos grupos, cadastros (alunos, professores e salas), orientação, membros, bancas e abertura dos depósitos ficam no Painel de TCCs (entrada em pages/painel_tccs.html, painel do período em pages/painel_tccs_2027_1.html, período 2027-1, banco postgrest/paineltcc.sql)."
         }
       ]

@@ -67,3 +67,55 @@ describe('Páginas das turmas de 2026.2', () => {
     }
   });
 });
+
+describe('Páginas das turmas de 2027.1', () => {
+  const rootDir = path.resolve(__dirname, '..');
+  const semestres = JSON.parse(
+    fs.readFileSync(path.join(rootDir, 'config', 'semestres.json'), 'utf-8')
+  );
+  const semestre = semestres.semestres.find(({ periodo }) => periodo === '2027.1');
+  const turmas = semestre.disciplinas.flatMap(({ turmas: lista = [] }) => lista);
+
+  test('registra as três turmas com páginas próprias', () => {
+    expect(turmas).toHaveLength(3);
+
+    for (const turma of turmas) {
+      expect(turma.pagina).toMatch(/_2027_1\.html$/);
+      expect(fs.existsSync(path.join(rootDir, turma.pagina))).toBe(true);
+    }
+  });
+
+  test.each([
+    ['pages/home_qualidade_2027_1.html', 2],
+    ['pages/home_tcc1_2027_1.html', 1],
+  ])('%s exibe os botões das turmas', (home, quantidade) => {
+    const html = fs.readFileSync(path.join(rootDir, home), 'utf-8');
+    const dom = new JSDOM(html);
+    const botoes = dom.window.document.querySelectorAll('a[href^="turmas/turma_"]');
+
+    expect(botoes).toHaveLength(quantidade);
+  });
+
+  // Dia e sala entram quando o Senac divulgar; até lá a página mostra "A definir".
+  test.each(turmas)('$sigla exibe os dados e o que o registro já tem', (turma) => {
+    const html = fs.readFileSync(path.join(rootDir, turma.pagina), 'utf-8');
+    const document = new JSDOM(html).window.document;
+    const texto = document.body.textContent;
+
+    expect(document.querySelector('h1').textContent).toContain(turma.sigla);
+    expect(texto).toContain(String(turma.numero_aula));
+    expect(texto).toContain('2027.1');
+    expect(document.querySelector('thead').textContent).toContain('Nome');
+    expect(document.querySelector('thead').textContent).toContain('Matrícula');
+    expect(document.querySelectorAll('tbody tr').length).toBeGreaterThanOrEqual(1);
+    document.querySelectorAll('.matricula-mascarada').forEach((matricula) => {
+      expect(matricula.textContent).toMatch(/^\*+\d{3}$/);
+    });
+
+    expect(texto).toContain('Dia da semana');
+    expect(texto).toContain(turma.dia_semana || 'A definir');
+    for (const { inicio, fim, sala } of turma.horarios) {
+      expect(texto).toContain(sala ? `${inicio}–${fim} · ${sala}` : `${inicio}–${fim} · sala a definir`);
+    }
+  });
+});
