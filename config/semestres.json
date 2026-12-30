@@ -198,7 +198,7 @@
               "conteudo": "Aulas 01 a 05 (semanas 4 a 9)",
               "semana_entrega": 10,
               "prova_oral": [11, 12],
-              "formulario": "senac-qs-2027-1-trabalho-1"
+              "formularios": ["senac-qs-2027-1-trabalho-1-stadscas4na", "senac-qs-2027-1-trabalho-1-stadscas4nb"]
             },
             "trabalho_2": {
               "especificacao": "pages/qualidade3/trabalho-2.html",
@@ -206,9 +206,9 @@
               "conteudo": "Aulas 09 a 11 (semanas 13 a 15)",
               "semana_entrega": 16,
               "prova_oral": [17, 18],
-              "formulario": "senac-qs-2027-1-trabalho-2"
+              "formularios": ["senac-qs-2027-1-trabalho-2-stadscas4na", "senac-qs-2027-1-trabalho-2-stadscas4nb"]
             },
-            "entrega": "pages/qualidade3/entrega/entrega.html (nome completo e link do repositório; SQL em supabase/entregas-qualidade3-2027-1.sql)",
+            "entrega": "pages/qualidade3/entrega/entrega.html (turma, trabalho, nome completo e link do repositório; um formulário por trabalho e turma; SQL em supabase/entregas-qualidade3-2027-1.sql)",
             "prova_oral": "pages/qualidade3/prova-oral.html",
             "revisao": {
               "semana": 19

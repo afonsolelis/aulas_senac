@@ -64,8 +64,8 @@ Home `pages/home_qualidade_2027_1.html`, slides e materiais em `pages/qualidade3
   `trabalho-1.html` (entrega semana 10, prova oral 11–12) e `trabalho-2.html` (entrega 16, oral 17–18);
   revisão na 19, recuperação na 20 e acompanhamento (sem conteúdo novo) nas semanas 21 e 22. Orientações da oral em `prova-oral.html`.
 - **Entrega, correção e feedback no GitHub.** Cards de entrega não têm slide nem material, só o botão
-  **Entregar** → `qualidade3/entrega/entrega.html` (nome completo + link do repositório; formulários
-  `senac-qs-2027-1-trabalho-{1,2}` em `supabase/entregas-qualidade3-2027-1.sql`, `max_integrantes = 1`).
+  **Entregar** → `qualidade3/entrega/entrega.html` (turma, trabalho, nome completo + link do repositório; um formulário por
+  trabalho e turma, `senac-qs-2027-1-trabalho-{1,2}-stadscas4n{a,b}`, em `supabase/entregas-qualidade3-2027-1.sql`, `max_integrantes = 1`).
   Feedback chega como issue; o aluno responde com commit `... (#N)` e `Closes #N`. Sem pull request.
 - **Stack JavaScript puro:** Node 22, ES modules, node:test, cobertura nativa, ESLint 9, GitHub Actions; sem
   SonarCloud: o quality gate é `npm run qualidade` (sonarjs, security, jscpd, secretlint, knip, npm audit) no CI,

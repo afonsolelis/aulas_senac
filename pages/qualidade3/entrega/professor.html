@@ -33,7 +33,7 @@
   <section class="glass-card p-4 mb-4">
     <div class="d-flex gap-2 flex-wrap align-items-end">
       <div>
-        <label class="form-label fw-semibold mb-1" for="formulario">Turma</label>
+        <label class="form-label fw-semibold mb-1" for="formulario">Trabalho e turma</label>
         <select id="formulario" class="form-select"></select>
       </div>
       <button class="btn btn-outline-secondary" type="button" id="atualizar"><i class="fas fa-rotate me-1" aria-hidden="true"></i> Atualizar</button>
@@ -97,12 +97,14 @@
 
   async function carregar() {
     const data = await chamar('entrega_painel', {});
-    formularios = data.formularios.filter((f) => f.slug.startsWith(PREFIXO))
+    // Só os formulários por turma; os dois sem turma, de antes da divisão, ficam de fora.
+    formularios = data.formularios
+      .filter((f) => f.slug.startsWith(PREFIXO) && /^trabalho-\d-[a-z0-9]+$/.test(f.slug.slice(PREFIXO.length)))
       .sort((a, b) => a.slug.localeCompare(b.slug));
     const sel = $('formulario');
     const atual = sel.value;
     sel.replaceChildren(...formularios.map((f) =>
-      el('option', `${f.titulo} · ${f.respostas.length ? porGrupo(f.respostas).length : 0} alunos`, { value: f.slug })));
+      el('option', `${f.titulo} · ${f.turma} · ${f.respostas.length ? porGrupo(f.respostas).length : 0} alunos`, { value: f.slug })));
     if (atual && formularios.some((f) => f.slug === atual)) sel.value = atual;
     desenhar();
   }

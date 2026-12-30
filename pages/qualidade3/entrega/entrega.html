@@ -5,7 +5,7 @@
 <link rel="icon" type="image/png" href="https://res.cloudinary.com/dyhjjms8y/image/upload/v1759512534/logo-SENAC_k3d68v.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Entrega dos Trabalhos - Qualidade de Software 2027.1</title>
-<meta name="description" content="Formulário de entrega individual dos Trabalhos 1 e 2 de Qualidade de Software 2027.1: nome completo e repositório público no GitHub.">
+<meta name="description" content="Formulário de entrega individual dos Trabalhos 1 e 2 de Qualidade de Software 2027.1: turma, nome completo e repositório público no GitHub.">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 <link rel="stylesheet" href="../../../css/style.css">
@@ -20,7 +20,7 @@
 <section class="glass-card p-4 p-md-5 mb-4">
   <h2 class="h4 fw-bold">Antes de enviar</h2>
   <ul class="text-muted mb-0">
-    <li>A entrega é individual: só o seu nome completo e o link do seu repositório.</li>
+    <li>A entrega é individual: sua turma, seu nome completo e o link do seu repositório.</li>
     <li>O repositório precisa ser público. O formulário confere isso no GitHub antes de enviar.</li>
     <li>Crie e envie a tag do trabalho antes: <code>git tag trabalho-1 &amp;&amp; git push origin trabalho-1</code> (ou <code>trabalho-2</code>).</li>
     <li>Para corrigir algo, envie de novo com o mesmo link. Vale o envio mais recente.</li>
@@ -34,14 +34,26 @@
 
   <form id="form-entrega" novalidate>
     <fieldset class="mb-3" id="turma">
-      <legend class="form-label fw-semibold fs-6">Trabalho</legend>
+      <legend class="form-label fw-semibold fs-6">Turma</legend>
       <div class="form-check">
-        <input class="form-check-input" type="radio" name="turma" id="trabalho-1" value="senac-qs-2027-1-trabalho-1" required>
-        <label class="form-check-label" for="trabalho-1">Trabalho 1 &middot; semana 10</label>
+        <input class="form-check-input" type="radio" name="turma" id="turma-4na" value="stadscas4na" required>
+        <label class="form-check-label" for="turma-4na">STADSCAS4NA &middot; Aula 6171</label>
       </div>
       <div class="form-check">
-        <input class="form-check-input" type="radio" name="turma" id="trabalho-2" value="senac-qs-2027-1-trabalho-2">
-        <label class="form-check-label" for="trabalho-2">Trabalho 2 &middot; semana 16</label>
+        <input class="form-check-input" type="radio" name="turma" id="turma-4nb" value="stadscas4nb">
+        <label class="form-check-label" for="turma-4nb">STADSCAS4NB &middot; Aula 6177</label>
+      </div>
+    </fieldset>
+
+    <fieldset class="mb-3" id="trabalho">
+      <legend class="form-label fw-semibold fs-6">Trabalho</legend>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="trabalho" id="trabalho-1" value="trabalho-1" required>
+        <label class="form-check-label" for="trabalho-1" data-rotulo="Trabalho 1 · semana 10">Trabalho 1 &middot; semana 10</label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="trabalho" id="trabalho-2" value="trabalho-2">
+        <label class="form-check-label" for="trabalho-2" data-rotulo="Trabalho 2 · semana 16">Trabalho 2 &middot; semana 16</label>
       </div>
     </fieldset>
 
@@ -74,7 +86,11 @@
   const form = document.getElementById('form-entrega');
   const recado = document.getElementById('recado');
   const opcoesTurma = [...document.querySelectorAll('input[name="turma"]')];
-  const rotuloTurma = (radio) => document.querySelector(`label[for="${radio.id}"]`);
+  const opcoesTrabalho = [...document.querySelectorAll('input[name="trabalho"]')];
+  const rotuloDe = (radio) => document.querySelector(`label[for="${radio.id}"]`);
+  // Há um formulário por trabalho e turma: senac-qs-2027-1-trabalho-1-stadscas4na, por exemplo.
+  const slugDe = (trabalho, turma) => `senac-qs-2027-1-${trabalho}-${turma}`;
+  const aceitando = new Map();
   const quando = (iso) => new Date(iso).toLocaleString('pt-BR', {
     timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
 
@@ -83,18 +99,31 @@
     recado.className = 'alert ' + (tipo === 'ok' ? 'alert-success' : 'alert-danger');
   }
 
-  // Trabalho com recebimento fechado pelo professor fica desabilitado; o aberto já vem marcado.
-  async function carregar() {
-    for (const opcao of opcoesTurma) {
-      const { data } = await db.rpc('entrega_formulario', { p_slug: opcao.value });
-      if (!data || !data.aceitando) {
-        opcao.disabled = true;
-        rotuloTurma(opcao).textContent += ' (recebimento fechado)';
-      }
+  // O professor abre e fecha o recebimento por trabalho e turma. Ao escolher a turma,
+  // o trabalho fechado para ela fica desabilitado e o único aberto já vem marcado.
+  function atualizarTrabalhos() {
+    const turma = opcoesTurma.find((o) => o.checked);
+    for (const opcao of opcoesTrabalho) {
+      const fechado = Boolean(turma) && !aceitando.get(slugDe(opcao.value, turma.value));
+      opcao.disabled = fechado;
+      if (fechado) opcao.checked = false;
+      const rotulo = rotuloDe(opcao);
+      rotulo.textContent = rotulo.dataset.rotulo + (fechado ? ' (recebimento fechado)' : '');
     }
-    const abertos = opcoesTurma.filter((o) => !o.disabled);
+    if (!turma) return;
+    const abertos = opcoesTrabalho.filter((o) => !o.disabled);
     if (abertos.length === 1) abertos[0].checked = true;
   }
+
+  async function carregar() {
+    await Promise.all(opcoesTurma.flatMap((turma) => opcoesTrabalho.map(async (trabalho) => {
+      const slug = slugDe(trabalho.value, turma.value);
+      const { data } = await db.rpc('entrega_formulario', { p_slug: slug });
+      aceitando.set(slug, Boolean(data && data.aceitando));
+    })));
+    atualizarTrabalhos();
+  }
+  for (const opcao of opcoesTurma) opcao.addEventListener('change', atualizarTrabalhos);
 
   // 404 na API pública do GitHub significa repositório privado ou inexistente.
   // Outras falhas (limite de consultas, rede) não bloqueiam o envio.
@@ -121,7 +150,7 @@
       return;
     }
     const { data, error } = await db.rpc('entrega_enviar_grupo', {
-      p_slug: f.get('turma'),
+      p_slug: slugDe(f.get('trabalho'), f.get('turma')),
       p_integrantes: integrantes,
       p_repositorio: f.get('repositorio'),
     });
@@ -134,7 +163,8 @@
     const dl = document.getElementById('comprovante-dados');
     dl.replaceChildren();
     for (const [rotulo, valor] of [
-      ['Trabalho', rotuloTurma(opcoesTurma.find((o) => o.checked)).textContent],
+      ['Turma', rotuloDe(opcoesTurma.find((o) => o.checked)).textContent],
+      ['Trabalho', rotuloDe(opcoesTrabalho.find((o) => o.checked)).dataset.rotulo],
       ['Nome', integrantes.join(', ')],
       ['Repositório', data.repositorio],
       ['Enviado em', quando(data.enviado_em)],
